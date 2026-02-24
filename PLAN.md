@@ -1,207 +1,135 @@
-# AGELIA – Backend Plan
+# AGELIA – Roadmap Interno (Estado Actual)
 
----
+FASE 1 – Setup Base (CERRADA)
+Proyecto
 
-# FASE 1 – Setup Base
+Proyecto creado con Nest CLI
 
-## 1. Proyecto base (Nest CLI)
+Servidor funcionando (npm run start:dev)
 
-- [x] Crear proyecto con `nest new agelia-backend`
-- [x] Ejecutar `npm run start:dev`
-- [x] Verificar que la aplicación arranca correctamente
-- [x] Confirmar estructura base (main.ts, app.module.ts)
+Estructura base limpia
 
----
+Base de datos
 
-## 2. Módulo Users
+Instalado TypeORM
 
-- [x] Generar módulo `nest g module users`
-- [x] Generar controller `nest g controller users`
-- [x] Generar service `nest g service users`
-- [x] Verificar importación en `app.module.ts`
-- [x] Endpoint básico `GET /users` funcionando
+Instalado mysql2
 
----
+Configuración asíncrona con ConfigModule
 
-## 3. OpenAPI (Swagger)
+Variables de entorno (.env)
 
-- [x] Instalar `@nestjs/swagger`
-- [x] Instalar `swagger-ui-express`
-- [x] Configurar `DocumentBuilder` en `main.ts`
-- [x] Configurar `SwaggerModule.setup('api', app, document)`
-- [x] Verificar acceso en `http://localhost:3000/api`
+Conexión MySQL funcionando
 
----
+synchronize: true en entorno de desarrollo
 
-## 4. Instalar TypeORM
+Pendiente futuro:
 
-- [x] @nestjs/typeorm
-- [x] typeorm
-- [x] mysql2
-- [x] Verificar instalación sin errores
-- [ ] Importar TypeOrmModule en app.module.ts
+Migraciones reales
 
----
+Cambiar synchronize a false
 
-## 5. Configurar conexión MySQL
+FASE 2 – Users Module (CERRADA)
+Arquitectura
 
-- [ ] Añadir `TypeOrmModule.forRoot()`
-- [ ] Configurar:
-  - [ ] host
-  - [ ] port
-  - [ ] username
-  - [ ] password
-  - [ ] database
-  - [ ] entities
-  - [ ] synchronize (true temporalmente)
-- [ ] Verificar conexión sin errores
+users.module
 
----
+users.controller
 
-## 6. Variables de entorno (.env)
+users.service
 
-- [ ] Instalar `@nestjs/config`
-- [ ] Crear archivo `.env`
-- [ ] Añadir variables:
-  - [ ] DB_HOST
-  - [ ] DB_PORT
-  - [ ] DB_USER
-  - [ ] DB_PASSWORD
-  - [ ] DB_NAME
-- [ ] Configurar `ConfigModule`
-- [ ] Eliminar credenciales hardcodeadas
+user.entity
 
----
+enum UserRole
 
-## 7. Migraciones
+DTO Pattern
 
-- [ ] Cambiar `synchronize` a false
-- [ ] Crear `data-source.ts`
-- [ ] Configurar CLI de TypeORM
-- [ ] Añadir scripts en `package.json`
-- [ ] Generar primera migración
-- [ ] Ejecutar migración
-- [ ] Verificar tabla creada en MySQL
+CreateUserDto
 
----
+UpdateUserDto
 
-# FASE 2 – CRUD Users
+UserResponseDto
 
-## 1. Entidad User
+Método estático fromEntity
 
-- [ ] Crear `user.entity.ts`
-- [ ] Añadir:
-  - [ ] id (PrimaryGeneratedColumn)
-  - [ ] email (unique)
-  - [ ] password
-  - [ ] createdAt
-  - [ ] updatedAt
-- [ ] Registrar entidad en módulo
+No se expone la entidad directamente
 
----
+CRUD Completo
 
-## 2. Migración de User
+Create user
 
-- [ ] Generar migración basada en entidad
-- [ ] Ejecutar migración
-- [ ] Verificar tabla en base de datos
+Get all users
 
----
+Get user by ID
 
-## 3. Create User
+Update user
 
-- [ ] Crear DTO
-- [ ] Añadir validaciones con `class-validator`
-- [ ] Inyectar `Repository<User>`
-- [ ] Guardar usuario en base de datos
-- [ ] Probar endpoint
+Delete user
 
----
+Paginación profesional
 
-## 4. Get All Users
+limit
 
-- [ ] Implementar `find()`
-- [ ] Devolver lista
-- [ ] Probar endpoint
+offset
 
----
+Orden ASC por id
 
-## 5. Get User by ID
+Límite máximo 50
 
-- [ ] Implementar `findOne()`
-- [ ] Manejar error si no existe
-- [ ] Probar endpoint
+Validación negativos (400)
 
----
+Manejo de errores
 
-## 6. Update User
+404 Usuario no encontrado
 
-- [ ] Crear Update DTO
-- [ ] Implementar actualización
-- [ ] Probar endpoint
+400 limit/offset negativos
 
----
+Swagger documentado
 
-## 7. Delete User
+@ApiOperation
 
-- [ ] Implementar eliminación
-- [ ] Probar endpoint
+@ApiResponse (200, 400, 404)
 
----
+@ApiQuery documentado
 
-## 8. Seguridad básica
+Ejemplos visibles
 
-- [ ] Instalar `bcrypt`
-- [ ] Hashear contraseña antes de guardar
-- [ ] Excluir password en respuestas
+Tipos correctos (number)
 
----
+Respuestas tipadas (isArray)
 
-# FASE 3 – Autenticación
+FASE 3 – Seguridad básica (PENDIENTE)
 
-## 1. Módulo Auth
+Instalar bcrypt
 
-- [ ] Generar módulo `auth`
-- [ ] Generar service `auth`
-- [ ] Generar controller `auth`
+Hashear contraseña antes de guardar
 
----
+Nunca devolver password en respuesta
 
-## 2. Login
+Añadir validaciones más estrictas
 
-- [ ] Buscar usuario por email
-- [ ] Comparar contraseña con `bcrypt`
-- [ ] Manejar error si credenciales inválidas
+FASE 4 – Autenticación (NO EMPEZADA)
 
----
+Crear módulo auth
 
-## 3. JWT
+Login
 
-- [ ] Instalar `@nestjs/jwt`
-- [ ] Configurar `JwtModule`
-- [ ] Generar token en login
-- [ ] Enviar token en respuesta
+Validar password con bcrypt
 
----
+Instalar @nestjs/jwt
 
-## 4. Guard
+Generar token JWT
 
-- [ ] Crear `AuthGuard`
-- [ ] Extraer token del header
-- [ ] Validar JWT
-- [ ] Adjuntar usuario al request
+Crear AuthGuard
 
----
+Proteger rutas
 
-## 5. Proteger rutas
+FASE 5 – Hardening futuro
 
-- [ ] Añadir `@UseGuards()`
-- [ ] Probar endpoint protegido
+Migraciones reales
 
----
+Separación roles admin
 
-# FASE 4 – Extras
+Refactor producción
 
-- [ ] Sistema de invitaciones
-- [ ] WebSockets
-- [ ] Evaluar separación `/admin/users` vs roles + guards (reflexión arquitectónica)
+Testing unitario real
