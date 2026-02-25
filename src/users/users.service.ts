@@ -5,11 +5,10 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-
+import * as bcrypt from 'bcrypt';
 import { User } from './user.entity';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
-import { UserResponseDto } from './dto/user-response.dto';
 import { UserRole } from './enums/user-role.enum';
 
 @Injectable()
@@ -19,73 +18,65 @@ export class UsersService {
     private readonly usersRepository: Repository<User>,
   ) {}
 
-  async create(createUserDto: CreateUserDto): Promise<UserResponseDto> {
+  async create(createUserDto: CreateUserDto): Promise<User> {
+    const hashedPassword = await bcrypt.hash(createUserDto.password, 10);
+
     const user = this.usersRepository.create({
       ...createUserDto,
+      password: hashedPassword,
       role: UserRole.USER,
     });
 
-    const savedUser = await this.usersRepository.save(user);
-
-    return UserResponseDto.fromEntity(savedUser);
+    return this.usersRepository.save(user);
   }
 
-  async findAll(limit = 10, offset = 0): Promise<UserResponseDto[]> {
-    if (limit < 0 || offset < 0) {
-      throw new BadRequestException('limit y offset no pueden ser negativos');
+  async findAll(page = 1, limit = 10): Promise<User[]> {
+    if (page < 1 || limit < 1) {
+      throw new BadRequestException();
     }
 
-    const safeLimit = Math.min(limit, 50);
+    const take = Math.min(limit, 50);
+    const skip = (page - 1) * take;
 
-    const users = await this.usersRepository.find({
-      take: safeLimit,
-      skip: offset,
+    return this.usersRepository.find({
+      take,
+      skip,
       order: { id: 'ASC' },
     });
-
-    return users.map((user) => UserResponseDto.fromEntity(user));
   }
 
-  async findOne(id: number): Promise<UserResponseDto> {
+  async findOne(id: number): Promise<User> {
     const user = await this.usersRepository.findOne({
       where: { id },
     });
 
     if (!user) {
-      throw new NotFoundException('Usuario no encontrado');
+      throw new NotFoundException();
     }
 
-    return UserResponseDto.fromEntity(user);
+    return user;
   }
 
-  async update(
-    id: number,
-    updateData: UpdateUserDto,
-  ): Promise<UserResponseDto> {
-    const user = await this.usersRepository.findOne({
-      where: { id },
+  async findByEmail(email: string): Promise<User | null> {
+    return this.usersRepository.findOne({
+      where: { email },
     });
+  }
 
-    if (!user) {
-      throw new NotFoundException('Usuario no encontrado');
+  async update(id: number, updateUserDto: UpdateUserDto): Promise<User> {
+    const user = await this.findOne(id);
+
+    if (updateUserDto.password) {
+      updateUserDto.password = await bcrypt.hash(updateUserDto.password, 10);
     }
 
-    Object.assign(user, updateData);
+    Object.assign(user, updateUserDto);
 
-    const updatedUser = await this.usersRepository.save(user);
-
-    return UserResponseDto.fromEntity(updatedUser);
+    return this.usersRepository.save(user);
   }
 
   async remove(id: number): Promise<void> {
-    const user = await this.usersRepository.findOne({
-      where: { id },
-    });
-
-    if (!user) {
-      throw new NotFoundException('Usuario no encontrado');
-    }
-
+    const user = await this.findOne(id);
     await this.usersRepository.remove(user);
   }
 }

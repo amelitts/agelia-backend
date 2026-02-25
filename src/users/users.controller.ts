@@ -16,11 +16,11 @@ import {
   ApiQuery,
   ApiParam,
 } from '@nestjs/swagger';
-
 import { UsersService } from './users.service';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
 import { UserResponseDto } from './dto/user-response.dto';
+import { FindUsersDto } from './dto/find-users.dto';
 
 @ApiTags('Users')
 @Controller('users')
@@ -28,67 +28,49 @@ export class UsersController {
   constructor(private readonly usersService: UsersService) {}
 
   @Post()
-  @ApiOperation({ summary: 'Crear nuevo usuario' })
+  @ApiOperation({ summary: 'Create user' })
   @ApiResponse({ status: 201, type: UserResponseDto })
-  create(@Body() createUserDto: CreateUserDto) {
-    return this.usersService.create(createUserDto);
+  async create(@Body() createUserDto: CreateUserDto) {
+    const user = await this.usersService.create(createUserDto);
+    return UserResponseDto.fromEntity(user);
   }
 
   @Get()
-  @ApiOperation({ summary: 'Obtener usuarios paginados' })
-  @ApiQuery({
-    name: 'limit',
-    required: false,
-    example: 10,
-    description: 'Número máximo de usuarios a devolver (máx. 50)',
-  })
-  @ApiQuery({
-    name: 'offset',
-    required: false,
-    example: 0,
-    description: 'Número de registros a saltar',
-  })
-  @ApiResponse({
-    status: 200,
-    description: 'Lista de usuarios paginada',
-    type: UserResponseDto,
-    isArray: true,
-  })
-  @ApiResponse({
-    status: 400,
-    description: 'limit y offset no pueden ser negativos',
-  })
-  findAll(@Query('limit') limit?: number, @Query('offset') offset?: number) {
-    return this.usersService.findAll(Number(limit) || 10, Number(offset) || 0);
+  @ApiOperation({ summary: 'Get users paginated' })
+  @ApiQuery({ name: 'page', required: false, example: 1 })
+  @ApiQuery({ name: 'limit', required: false, example: 10 })
+  @ApiResponse({ status: 200, type: UserResponseDto, isArray: true })
+  async findAll(@Query() query: FindUsersDto) {
+    const users = await this.usersService.findAll(query.page, query.limit);
+
+    return users.map((user) => UserResponseDto.fromEntity(user));
   }
 
   @Get(':id')
-  @ApiOperation({ summary: 'Obtener usuario por ID' })
+  @ApiOperation({ summary: 'Get user by id' })
   @ApiParam({ name: 'id', example: 1 })
   @ApiResponse({ status: 200, type: UserResponseDto })
-  @ApiResponse({ status: 404, description: 'Usuario no encontrado' })
-  findOne(@Param('id', ParseIntPipe) id: number) {
-    return this.usersService.findOne(id);
+  async findOne(@Param('id', ParseIntPipe) id: number) {
+    const user = await this.usersService.findOne(id);
+    return UserResponseDto.fromEntity(user);
   }
 
   @Patch(':id')
-  @ApiOperation({ summary: 'Actualizar usuario' })
+  @ApiOperation({ summary: 'Update user' })
   @ApiParam({ name: 'id', example: 1 })
   @ApiResponse({ status: 200, type: UserResponseDto })
-  @ApiResponse({ status: 404, description: 'Usuario no encontrado' })
-  update(
+  async update(
     @Param('id', ParseIntPipe) id: number,
     @Body() updateUserDto: UpdateUserDto,
   ) {
-    return this.usersService.update(id, updateUserDto);
+    const user = await this.usersService.update(id, updateUserDto);
+    return UserResponseDto.fromEntity(user);
   }
 
   @Delete(':id')
-  @ApiOperation({ summary: 'Eliminar usuario' })
+  @ApiOperation({ summary: 'Delete user' })
   @ApiParam({ name: 'id', example: 1 })
-  @ApiResponse({ status: 200, description: 'Usuario eliminado correctamente' })
-  @ApiResponse({ status: 404, description: 'Usuario no encontrado' })
-  remove(@Param('id', ParseIntPipe) id: number) {
-    return this.usersService.remove(id);
+  async remove(@Param('id', ParseIntPipe) id: number) {
+    await this.usersService.remove(id);
   }
 }
