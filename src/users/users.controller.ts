@@ -9,18 +9,13 @@ import {
   Query,
   ParseIntPipe,
 } from '@nestjs/common';
-import {
-  ApiTags,
-  ApiOperation,
-  ApiResponse,
-  ApiQuery,
-  ApiParam,
-} from '@nestjs/swagger';
+import { ApiTags, ApiOperation, ApiResponse, ApiParam } from '@nestjs/swagger';
 import { UsersService } from './users.service';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
 import { UserResponseDto } from './dto/user-response.dto';
 import { FindUsersDto } from './dto/find-users.dto';
+import { Roles } from '../auth/decorators/roles.decorator';
 
 @ApiTags('Users')
 @Controller('users')
@@ -37,13 +32,16 @@ export class UsersController {
 
   @Get()
   @ApiOperation({ summary: 'Get users paginated' })
-  @ApiQuery({ name: 'page', required: false, example: 1 })
-  @ApiQuery({ name: 'limit', required: false, example: 10 })
-  @ApiResponse({ status: 200, type: UserResponseDto, isArray: true })
+  @ApiResponse({ status: 200 })
   async findAll(@Query() query: FindUsersDto) {
-    const users = await this.usersService.findAll(query.page, query.limit);
+    const result = await this.usersService.findAll(query.page, query.pageSize);
 
-    return users.map((user) => UserResponseDto.fromEntity(user));
+    return {
+      data: result.data.map((user) => UserResponseDto.fromEntity(user)),
+      total: result.total,
+      page: result.page,
+      pageSize: result.pageSize,
+    };
   }
 
   @Get(':id')
@@ -67,8 +65,9 @@ export class UsersController {
     return UserResponseDto.fromEntity(user);
   }
 
+  @Roles('admin')
   @Delete(':id')
-  @ApiOperation({ summary: 'Delete user' })
+  @ApiOperation({ summary: 'Delete user (admin only)' })
   @ApiParam({ name: 'id', example: 1 })
   async remove(@Param('id', ParseIntPipe) id: number) {
     await this.usersService.remove(id);

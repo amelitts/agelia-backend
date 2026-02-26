@@ -30,19 +30,26 @@ export class UsersService {
     return this.usersRepository.save(user);
   }
 
-  async findAll(page = 1, limit = 10): Promise<User[]> {
-    if (page < 1 || limit < 1) {
+  async findAll(page = 1, pageSize = 10) {
+    if (page < 1 || pageSize < 1) {
       throw new BadRequestException();
     }
 
-    const take = Math.min(limit, 50);
-    const skip = (page - 1) * take;
+    const safePageSize = Math.min(pageSize, 50);
+    const skip = (page - 1) * safePageSize;
 
-    return this.usersRepository.find({
-      take,
+    const [data, total] = await this.usersRepository.findAndCount({
+      take: safePageSize,
       skip,
       order: { id: 'ASC' },
     });
+
+    return {
+      data,
+      total,
+      page,
+      pageSize: safePageSize,
+    };
   }
 
   async findOne(id: number): Promise<User> {
@@ -60,6 +67,7 @@ export class UsersService {
   async findByEmail(email: string): Promise<User | null> {
     return this.usersRepository.findOne({
       where: { email },
+      select: ['id', 'email', 'password', 'role'],
     });
   }
 

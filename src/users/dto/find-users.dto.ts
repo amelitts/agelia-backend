@@ -1,17 +1,17 @@
-import { IsInt, IsOptional, Min, Max } from 'class-validator';
+import { ApiPropertyOptional } from '@nestjs/swagger';
+import { IsInt, Min } from 'class-validator';
 import { Type } from 'class-transformer';
 
 export class FindUsersDto {
-  @IsOptional()
+  @ApiPropertyOptional({ example: 1 })
   @Type(() => Number)
   @IsInt()
   @Min(1)
-  page?: number = 1;
+  page: number = 1;
 
-  @IsOptional()
+  @ApiPropertyOptional({ example: 10 })
   @Type(() => Number)
   @IsInt()
   @Min(1)
-  @Max(50)
-  limit?: number = 10;
+  pageSize: number = 10;
 }
