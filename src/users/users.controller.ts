@@ -9,56 +9,49 @@ import {
   Query,
   ParseIntPipe,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiParam } from '@nestjs/swagger';
+import { ApiBearerAuth } from '@nestjs/swagger';
+
+import { Roles } from '../auth/decorators/roles.decorator';
+import { UserRole } from './enums/user-role.enum';
+
 import { UsersService } from './users.service';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
 import { UserResponseDto } from './dto/user-response.dto';
-import { FindUsersDto } from './dto/find-users.dto';
-import { Roles } from '../auth/decorators/roles.decorator';
-import { Public } from '../auth/decorators/public.decorator';
 
-@ApiTags('Users')
+@ApiBearerAuth()
 @Controller('users')
 export class UsersController {
   constructor(private readonly usersService: UsersService) {}
 
-  @Public()
+  @Roles(UserRole.ADMIN)
   @Post()
-  @ApiOperation({ summary: 'Create user' })
-  @ApiResponse({ status: 201, type: UserResponseDto })
   async create(@Body() createUserDto: CreateUserDto) {
     const user = await this.usersService.create(createUserDto);
     return UserResponseDto.fromEntity(user);
   }
 
   @Get()
-  @ApiOperation({ summary: 'Get users paginated' })
-  @ApiResponse({ status: 200 })
-  async findAll(@Query() query: FindUsersDto) {
-    const result = await this.usersService.findAll(query.page, query.pageSize);
+  async findAll(@Query('page') page = '1', @Query('pageSize') pageSize = '10') {
+    const result = await this.usersService.findAll(
+      parseInt(page, 10),
+      parseInt(pageSize, 10),
+    );
 
     return {
+      ...result,
       data: result.data.map((user) => UserResponseDto.fromEntity(user)),
-      total: result.total,
-      page: result.page,
-      pageSize: result.pageSize,
     };
   }
 
   @Get(':id')
-  @ApiOperation({ summary: 'Get user by id' })
-  @ApiParam({ name: 'id', example: 1 })
-  @ApiResponse({ status: 200, type: UserResponseDto })
   async findOne(@Param('id', ParseIntPipe) id: number) {
     const user = await this.usersService.findOne(id);
     return UserResponseDto.fromEntity(user);
   }
 
+  @Roles(UserRole.ADMIN)
   @Patch(':id')
-  @ApiOperation({ summary: 'Update user' })
-  @ApiParam({ name: 'id', example: 1 })
-  @ApiResponse({ status: 200, type: UserResponseDto })
   async update(
     @Param('id', ParseIntPipe) id: number,
     @Body() updateUserDto: UpdateUserDto,
@@ -67,11 +60,10 @@ export class UsersController {
     return UserResponseDto.fromEntity(user);
   }
 
-  @Roles('admin')
+  @Roles(UserRole.ADMIN)
   @Delete(':id')
-  @ApiOperation({ summary: 'Delete user (admin only)' })
-  @ApiParam({ name: 'id', example: 1 })
   async remove(@Param('id', ParseIntPipe) id: number) {
     await this.usersService.remove(id);
+    return { message: 'User deleted successfully' };
   }
 }
