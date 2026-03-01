@@ -8,19 +8,22 @@ async function bootstrap() {
 
   app.enableCors();
 
+  // Validación global
   app.useGlobalPipes(
     new ValidationPipe({
       whitelist: true,
     }),
   );
 
+  // Serialización global
   app.useGlobalInterceptors(new ClassSerializerInterceptor(app.get(Reflector)));
 
+  // Configuración Swagger
   const config = new DocumentBuilder()
     .setTitle('AGELIA API')
-    .setDescription('API documentation')
+    .setDescription('Backend con autenticación JWT y control de roles')
     .setVersion('1.0')
-    .addBearerAuth() // importante para JWT
+    .addBearerAuth()
     .build();
 
   const document = SwaggerModule.createDocument(app, config);

@@ -9,9 +9,9 @@ import {
   Query,
   ParseIntPipe,
 } from '@nestjs/common';
-import { ApiBearerAuth } from '@nestjs/swagger';
-
+import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
 import { Roles } from '../auth/decorators/roles.decorator';
+import { Public } from '../auth/decorators/public.decorator';
 import { UserRole } from './enums/user-role.enum';
 
 import { UsersService } from './users.service';
@@ -19,12 +19,13 @@ import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
 import { UserResponseDto } from './dto/user-response.dto';
 
+@ApiTags('Users')
 @ApiBearerAuth()
 @Controller('users')
 export class UsersController {
   constructor(private readonly usersService: UsersService) {}
 
-  @Roles(UserRole.ADMIN)
+  @Public()
   @Post()
   async create(@Body() createUserDto: CreateUserDto) {
     const user = await this.usersService.create(createUserDto);
@@ -34,8 +35,8 @@ export class UsersController {
   @Get()
   async findAll(@Query('page') page = '1', @Query('pageSize') pageSize = '10') {
     const result = await this.usersService.findAll(
-      parseInt(page, 10),
-      parseInt(pageSize, 10),
+      parseInt(page),
+      parseInt(pageSize),
     );
 
     return {
@@ -50,7 +51,6 @@ export class UsersController {
     return UserResponseDto.fromEntity(user);
   }
 
-  @Roles(UserRole.ADMIN)
   @Patch(':id')
   async update(
     @Param('id', ParseIntPipe) id: number,

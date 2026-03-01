@@ -19,10 +19,18 @@ export class UsersService {
   ) {}
 
   async create(createUserDto: CreateUserDto): Promise<User> {
+    const existingUser = await this.usersRepository.findOne({
+      where: { email: createUserDto.email },
+    });
+
+    if (existingUser) {
+      throw new BadRequestException('Email already exists');
+    }
+
     const hashedPassword = await bcrypt.hash(createUserDto.password, 10);
 
     const user = this.usersRepository.create({
-      ...createUserDto,
+      email: createUserDto.email,
       password: hashedPassword,
       role: UserRole.USER,
     });
@@ -32,7 +40,7 @@ export class UsersService {
 
   async findAll(page = 1, pageSize = 10) {
     if (page < 1 || pageSize < 1) {
-      throw new BadRequestException();
+      throw new BadRequestException('Invalid pagination values');
     }
 
     const safePageSize = Math.min(pageSize, 50);
@@ -58,7 +66,7 @@ export class UsersService {
     });
 
     if (!user) {
-      throw new NotFoundException();
+      throw new NotFoundException('User not found');
     }
 
     return user;
