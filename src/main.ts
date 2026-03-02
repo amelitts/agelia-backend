@@ -8,17 +8,15 @@ async function bootstrap() {
 
   app.enableCors();
 
-  // Validación global
   app.useGlobalPipes(
     new ValidationPipe({
       whitelist: true,
+      forbidNonWhitelisted: true,
     }),
   );
 
-  // Serialización global
   app.useGlobalInterceptors(new ClassSerializerInterceptor(app.get(Reflector)));
 
-  // Configuración Swagger
   const config = new DocumentBuilder()
     .setTitle('AGELIA API')
     .setDescription('Backend con autenticación JWT y control de roles')
@@ -32,6 +30,7 @@ async function bootstrap() {
   await app.listen(3000);
 }
 
-bootstrap().catch((err) => {
-  console.error(err);
+bootstrap().catch((error) => {
+  console.error('Error starting application:', error);
+  process.exit(1);
 });

@@ -2,10 +2,12 @@ import {
   Injectable,
   NotFoundException,
   BadRequestException,
+  ForbiddenException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import * as bcrypt from 'bcrypt';
+
 import { User } from './user.entity';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
@@ -32,7 +34,7 @@ export class UsersService {
     const user = this.usersRepository.create({
       email: createUserDto.email,
       password: hashedPassword,
-      role: UserRole.USER,
+      role: createUserDto.role ?? UserRole.USER,
     });
 
     return this.usersRepository.save(user);

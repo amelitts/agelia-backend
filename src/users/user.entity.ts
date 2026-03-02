@@ -4,8 +4,9 @@ import {
   Column,
   CreateDateColumn,
   UpdateDateColumn,
+  OneToMany,
 } from 'typeorm';
-import { Exclude } from 'class-transformer';
+import { Event } from '../events/event.entity';
 import { UserRole } from './enums/user-role.enum';
 
 @Entity()
@@ -16,15 +17,18 @@ export class User {
   @Column({ unique: true })
   email: string;
 
-  @Exclude()
   @Column()
   password: string;
 
   @Column({
-    type: 'varchar',
-    default: 'user',
+    type: 'enum',
+    enum: UserRole,
+    default: UserRole.USER,
   })
   role: UserRole;
+
+  @OneToMany(() => Event, (event) => event.creator)
+  events: Event[];
 
   @CreateDateColumn()
   createdAt: Date;

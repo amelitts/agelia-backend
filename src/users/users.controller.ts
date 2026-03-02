@@ -6,64 +6,49 @@ import {
   Patch,
   Param,
   Delete,
-  Query,
-  ParseIntPipe,
+  UseGuards,
 } from '@nestjs/common';
-import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
-import { Roles } from '../auth/decorators/roles.decorator';
-import { Public } from '../auth/decorators/public.decorator';
-import { UserRole } from './enums/user-role.enum';
-
+import { ApiBearerAuth } from '@nestjs/swagger';
 import { UsersService } from './users.service';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
-import { UserResponseDto } from './dto/user-response.dto';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { RolesGuard } from '../auth/guards/roles.guard';
+import { Roles } from '../auth/decorators/roles.decorator';
 
-@ApiTags('Users')
 @ApiBearerAuth()
+@UseGuards(JwtAuthGuard, RolesGuard)
 @Controller('users')
 export class UsersController {
   constructor(private readonly usersService: UsersService) {}
 
-  @Public()
+  @Roles('admin')
   @Post()
-  async create(@Body() createUserDto: CreateUserDto) {
-    const user = await this.usersService.create(createUserDto);
-    return UserResponseDto.fromEntity(user);
+  create(@Body() createUserDto: CreateUserDto) {
+    return this.usersService.create(createUserDto);
   }
 
+  @Roles('admin')
   @Get()
-  async findAll(@Query('page') page = '1', @Query('pageSize') pageSize = '10') {
-    const result = await this.usersService.findAll(
-      parseInt(page),
-      parseInt(pageSize),
-    );
-
-    return {
-      ...result,
-      data: result.data.map((user) => UserResponseDto.fromEntity(user)),
-    };
+  findAll() {
+    return this.usersService.findAll();
   }
 
+  @Roles('admin')
   @Get(':id')
-  async findOne(@Param('id', ParseIntPipe) id: number) {
-    const user = await this.usersService.findOne(id);
-    return UserResponseDto.fromEntity(user);
+  findOne(@Param('id') id: string) {
+    return this.usersService.findOne(+id);
   }
 
+  @Roles('admin')
   @Patch(':id')
-  async update(
-    @Param('id', ParseIntPipe) id: number,
-    @Body() updateUserDto: UpdateUserDto,
-  ) {
-    const user = await this.usersService.update(id, updateUserDto);
-    return UserResponseDto.fromEntity(user);
+  update(@Param('id') id: string, @Body() updateUserDto: UpdateUserDto) {
+    return this.usersService.update(+id, updateUserDto);
   }
 
-  @Roles(UserRole.ADMIN)
+  @Roles('admin')
   @Delete(':id')
-  async remove(@Param('id', ParseIntPipe) id: number) {
-    await this.usersService.remove(id);
-    return { message: 'User deleted successfully' };
+  remove(@Param('id') id: string) {
+    return this.usersService.remove(+id);
   }
 }

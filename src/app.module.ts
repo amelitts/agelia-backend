@@ -6,6 +6,7 @@ import { ThrottlerModule } from '@nestjs/throttler';
 
 import { UsersModule } from './users/users.module';
 import { AuthModule } from './auth/auth.module';
+import { EventsModule } from './events/events.module';
 
 import { JwtAuthGuard } from './auth/guards/jwt-auth.guard';
 import { RolesGuard } from './auth/guards/roles.guard';
@@ -16,11 +17,10 @@ import { RolesGuard } from './auth/guards/roles.guard';
       isGlobal: true,
     }),
 
-    // Rate limit configurado (pero NO global guard)
     ThrottlerModule.forRoot([
       {
-        ttl: 60000, // 60 segundos (en milisegundos)
-        limit: 5, // máximo 5 peticiones
+        ttl: 60000,
+        limit: 5,
       },
     ]),
 
@@ -40,6 +40,7 @@ import { RolesGuard } from './auth/guards/roles.guard';
 
     UsersModule,
     AuthModule,
+    EventsModule,
   ],
   providers: [
     {
