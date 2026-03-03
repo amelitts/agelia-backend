@@ -3,7 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 
 import { Event } from './event.entity';
-import { User } from '../users/user.entity';
+import { UsersService } from '../users/users.service';
 import { CreateEventDto } from './dto/create-event.dto';
 
 @Injectable()
@@ -11,15 +11,11 @@ export class EventsService {
   constructor(
     @InjectRepository(Event)
     private readonly eventRepository: Repository<Event>,
-
-    @InjectRepository(User)
-    private readonly userRepository: Repository<User>,
+    private readonly usersService: UsersService,
   ) {}
 
   async create(createEventDto: CreateEventDto, userId: number): Promise<Event> {
-    const user = await this.userRepository.findOne({
-      where: { id: userId },
-    });
+    const user = await this.usersService.findOne(userId);
 
     if (!user) {
       throw new NotFoundException('User not found');
