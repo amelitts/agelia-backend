@@ -8,12 +8,14 @@ export class UserResponseDto {
   updatedAt: Date;
 
   static fromEntity(user: User): UserResponseDto {
-    return {
-      id: user.id,
-      email: user.email,
-      role: user.role,
-      createdAt: user.createdAt,
-      updatedAt: user.updatedAt,
-    };
+    const dto = new UserResponseDto();
+
+    dto.id = user.id;
+    dto.email = user.email;
+    dto.role = user.role;
+    dto.createdAt = user.createdAt;
+    dto.updatedAt = user.updatedAt;
+
+    return dto;
   }
 }
