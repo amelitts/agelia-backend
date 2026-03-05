@@ -20,10 +20,10 @@ export class Event {
   @Column()
   description: string;
 
-  @Column({ type: 'datetime' })
+  @Column()
   eventDate: Date;
 
-  @ManyToOne(() => User, (user) => user.events, { onDelete: 'CASCADE' })
+  @ManyToOne(() => User, (user) => user.events, { eager: false })
   creator: User;
 
   @CreateDateColumn()
