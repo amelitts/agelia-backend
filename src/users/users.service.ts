@@ -33,7 +33,7 @@ export class UsersService {
     const user = this.usersRepository.create({
       email: createUserDto.email,
       password: hashedPassword,
-      role: UserRole.USER, // 🔒 Siempre USER
+      role: UserRole.USER,
     });
 
     return this.usersRepository.save(user);

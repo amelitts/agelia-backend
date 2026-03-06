@@ -20,7 +20,7 @@ export class Event {
   @Column()
   description: string;
 
-  @Column()
+  @Column({ type: 'timestamp' })
   eventDate: Date;
 
   @ManyToOne(() => User, (user) => user.events, { eager: false })

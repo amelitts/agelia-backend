@@ -6,6 +6,9 @@ import {
   UpdateDateColumn,
   OneToMany,
 } from 'typeorm';
+
+import { Exclude } from 'class-transformer';
+
 import { Event } from '../events/event.entity';
 import { UserRole } from './enums/user-role.enum';
 
@@ -18,6 +21,7 @@ export class User {
   email: string;
 
   @Column()
+  @Exclude()
   password: string;
 
   @Column({

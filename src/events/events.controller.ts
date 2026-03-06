@@ -3,22 +3,17 @@ import {
   Get,
   Post,
   Body,
+  Patch,
   Param,
   Delete,
-  Put,
   Query,
-  UseGuards,
-  Req,
-  HttpCode,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 
 import { EventsService } from './events.service';
 import { CreateEventDto } from './dto/create-event.dto';
 import { UpdateEventDto } from './dto/update-event.dto';
-
-import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
-import { RequestWithUser } from '../auth/interfaces/request-with-user.interface';
+import { EventResponseDto } from './dto/event-response.dto';
 
 @ApiTags('Events')
 @ApiBearerAuth()
@@ -26,37 +21,45 @@ import { RequestWithUser } from '../auth/interfaces/request-with-user.interface'
 export class EventsController {
   constructor(private readonly eventsService: EventsService) {}
 
-  @UseGuards(JwtAuthGuard)
   @Post()
-  create(@Body() createEventDto: CreateEventDto, @Req() req: RequestWithUser) {
-    return this.eventsService.create(createEventDto, req.user.id);
+  @ApiOperation({ summary: 'Create event' })
+  async create(@Body() createEventDto: CreateEventDto) {
+    const event = await this.eventsService.create(createEventDto, 1);
+    return EventResponseDto.fromEntity(event);
   }
 
-  @UseGuards(JwtAuthGuard)
   @Get()
-  findAll(@Query('page') page?: string, @Query('limit') limit?: string) {
-    const pageNumber = page ? Number(page) : 1;
-    const limitNumber = limit ? Number(limit) : 10;
+  @ApiOperation({ summary: 'Get all events with pagination' })
+  async findAll(@Query('page') page?: string, @Query('limit') limit?: string) {
+    const pageNumber = page ? parseInt(page, 10) : 1;
+    const limitNumber = limit ? parseInt(limit, 10) : 10;
 
-    return this.eventsService.findAll(pageNumber, limitNumber);
+    const events = await this.eventsService.findAll(pageNumber, limitNumber);
+
+    return events.map((event) => EventResponseDto.fromEntity(event));
   }
 
-  @UseGuards(JwtAuthGuard)
   @Get(':id')
-  findOne(@Param('id') id: number) {
-    return this.eventsService.findOne(id);
+  @ApiOperation({ summary: 'Get event by id' })
+  async findOne(@Param('id') id: string) {
+    const event = await this.eventsService.findOne(Number(id));
+    return EventResponseDto.fromEntity(event);
   }
 
-  @UseGuards(JwtAuthGuard)
-  @Put(':id')
-  update(@Param('id') id: number, @Body() updateEventDto: UpdateEventDto) {
-    return this.eventsService.update(id, updateEventDto);
+  @Patch(':id')
+  @ApiOperation({ summary: 'Update event' })
+  async update(
+    @Param('id') id: string,
+    @Body() updateEventDto: UpdateEventDto,
+  ) {
+    const event = await this.eventsService.update(Number(id), updateEventDto);
+    return EventResponseDto.fromEntity(event);
   }
 
-  @UseGuards(JwtAuthGuard)
   @Delete(':id')
-  @HttpCode(204)
-  remove(@Param('id') id: number) {
-    return this.eventsService.remove(id);
+  @ApiOperation({ summary: 'Delete event' })
+  async remove(@Param('id') id: string) {
+    await this.eventsService.remove(Number(id));
+    return { message: 'Event deleted successfully' };
   }
 }

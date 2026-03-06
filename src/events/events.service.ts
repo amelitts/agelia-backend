@@ -73,7 +73,10 @@ export class EventsService {
   }
 
   async update(id: number, updateEventDto: UpdateEventDto): Promise<Event> {
-    await this.eventsRepository.update(id, updateEventDto);
+    const event = await this.findOne(id);
+
+    await this.eventsRepository.update(event.id, updateEventDto);
+
     return this.findOne(id);
   }
 
