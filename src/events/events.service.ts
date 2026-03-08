@@ -51,9 +51,7 @@ export class EventsService {
 
     return this.eventsRepository.find({
       relations: ['creator'],
-      order: {
-        createdAt: 'DESC',
-      },
+      order: { createdAt: 'DESC' },
       skip,
       take: limit,
     });
@@ -80,7 +78,7 @@ export class EventsService {
     return this.findOne(id);
   }
 
-  async remove(id: number) {
+  async remove(id: number): Promise<{ message: string }> {
     const event = await this.findOne(id);
 
     await this.eventsRepository.remove(event);

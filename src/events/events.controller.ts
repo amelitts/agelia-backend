@@ -23,16 +23,21 @@ export class EventsController {
 
   @Post()
   @ApiOperation({ summary: 'Create event' })
-  async create(@Body() createEventDto: CreateEventDto) {
+  async create(
+    @Body() createEventDto: CreateEventDto,
+  ): Promise<EventResponseDto> {
     const event = await this.eventsService.create(createEventDto, 1);
     return EventResponseDto.fromEntity(event);
   }
 
   @Get()
   @ApiOperation({ summary: 'Get all events with pagination' })
-  async findAll(@Query('page') page?: string, @Query('limit') limit?: string) {
-    const pageNumber = page ? parseInt(page, 10) : 1;
-    const limitNumber = limit ? parseInt(limit, 10) : 10;
+  async findAll(
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
+  ): Promise<EventResponseDto[]> {
+    const pageNumber = Number(page) || 1;
+    const limitNumber = Number(limit) || 10;
 
     const events = await this.eventsService.findAll(pageNumber, limitNumber);
 
@@ -41,7 +46,7 @@ export class EventsController {
 
   @Get(':id')
   @ApiOperation({ summary: 'Get event by id' })
-  async findOne(@Param('id') id: string) {
+  async findOne(@Param('id') id: string): Promise<EventResponseDto> {
     const event = await this.eventsService.findOne(Number(id));
     return EventResponseDto.fromEntity(event);
   }
@@ -51,15 +56,14 @@ export class EventsController {
   async update(
     @Param('id') id: string,
     @Body() updateEventDto: UpdateEventDto,
-  ) {
+  ): Promise<EventResponseDto> {
     const event = await this.eventsService.update(Number(id), updateEventDto);
     return EventResponseDto.fromEntity(event);
   }
 
   @Delete(':id')
   @ApiOperation({ summary: 'Delete event' })
-  async remove(@Param('id') id: string) {
-    await this.eventsService.remove(Number(id));
-    return { message: 'Event deleted successfully' };
+  async remove(@Param('id') id: string): Promise<{ message: string }> {
+    return this.eventsService.remove(Number(id));
   }
 }
