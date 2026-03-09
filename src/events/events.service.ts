@@ -1,10 +1,14 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  BadRequestException,
+} from '@nestjs/common';
+
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 
 import { Event } from './event.entity';
-import { User } from '../users/user.entity';
-
+import { EventParticipant } from './event-participant.entity';
 import { CreateEventDto } from './dto/create-event.dto';
 import { UpdateEventDto } from './dto/update-event.dto';
 
@@ -12,77 +16,83 @@ import { UpdateEventDto } from './dto/update-event.dto';
 export class EventsService {
   constructor(
     @InjectRepository(Event)
-    private readonly eventsRepository: Repository<Event>,
+    private readonly eventRepository: Repository<Event>,
 
-    @InjectRepository(User)
-    private readonly usersRepository: Repository<User>,
+    @InjectRepository(EventParticipant)
+    private readonly participantRepository: Repository<EventParticipant>,
   ) {}
 
-  async create(createEventDto: CreateEventDto, userId: number): Promise<Event> {
-    const user = await this.usersRepository.findOne({
-      where: { id: userId },
-    });
-
-    if (!user) {
-      throw new NotFoundException('User not found');
-    }
-
-    const event = this.eventsRepository.create({
-      ...createEventDto,
-      creator: user,
-    });
-
-    const savedEvent = await this.eventsRepository.save(event);
-
-    const result = await this.eventsRepository.findOne({
-      where: { id: savedEvent.id },
-      relations: ['creator'],
-    });
-
-    if (!result) {
-      throw new NotFoundException('Event not found after creation');
-    }
-
-    return result;
+  async create(createEventDto: CreateEventDto) {
+    const event = this.eventRepository.create(createEventDto);
+    return this.eventRepository.save(event);
   }
 
-  async findAll(page: number, limit: number): Promise<Event[]> {
-    const skip = (page - 1) * limit;
-
-    return this.eventsRepository.find({
-      relations: ['creator'],
-      order: { createdAt: 'DESC' },
-      skip,
-      take: limit,
-    });
+  async findAll(pageNumber?: number, limitNumber?: number) {
+    return this.eventRepository.find();
   }
 
-  async findOne(id: number): Promise<Event> {
-    const event = await this.eventsRepository.findOne({
+  async findOne(id: number) {
+    const event = await this.eventRepository.findOne({
       where: { id },
-      relations: ['creator'],
     });
 
     if (!event) {
-      throw new NotFoundException(`Event with id ${id} not found`);
+      throw new NotFoundException('Event not found');
     }
 
     return event;
   }
 
-  async update(id: number, updateEventDto: UpdateEventDto): Promise<Event> {
+  async update(id: number, updateEventDto: UpdateEventDto) {
     const event = await this.findOne(id);
 
-    await this.eventsRepository.update(event.id, updateEventDto);
+    Object.assign(event, updateEventDto);
 
-    return this.findOne(id);
+    return this.eventRepository.save(event);
   }
 
-  async remove(id: number): Promise<{ message: string }> {
+  async remove(id: number) {
     const event = await this.findOne(id);
 
-    await this.eventsRepository.remove(event);
+    await this.eventRepository.remove(event);
 
     return { message: 'Event deleted' };
+  }
+
+  async joinEvent(eventId: number, userId: number) {
+    const event = await this.eventRepository.findOne({
+      where: { id: eventId },
+    });
+
+    if (!event) {
+      throw new NotFoundException('Event not found');
+    }
+
+    const existing = await this.participantRepository.findOne({
+      where: {
+        event: { id: eventId },
+        user: { id: userId },
+      },
+    });
+
+    if (existing) {
+      throw new BadRequestException('User already joined this event');
+    }
+
+    const participant = this.participantRepository.create({
+      event: { id: eventId },
+      user: { id: userId },
+    });
+
+    return this.participantRepository.save(participant);
+  }
+
+  async getParticipants(eventId: number) {
+    return this.participantRepository.find({
+      where: {
+        event: { id: eventId },
+      },
+      relations: ['user'],
+    });
   }
 }

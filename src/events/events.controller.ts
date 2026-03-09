@@ -11,6 +11,7 @@ import {
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 
 import { EventsService } from './events.service';
+
 import { CreateEventDto } from './dto/create-event.dto';
 import { UpdateEventDto } from './dto/update-event.dto';
 import { EventResponseDto } from './dto/event-response.dto';
@@ -26,7 +27,7 @@ export class EventsController {
   async create(
     @Body() createEventDto: CreateEventDto,
   ): Promise<EventResponseDto> {
-    const event = await this.eventsService.create(createEventDto, 1);
+    const event = await this.eventsService.create(createEventDto);
     return EventResponseDto.fromEntity(event);
   }
 
@@ -65,5 +66,17 @@ export class EventsController {
   @ApiOperation({ summary: 'Delete event' })
   async remove(@Param('id') id: string): Promise<{ message: string }> {
     return this.eventsService.remove(Number(id));
+  }
+
+  @Post(':id/participants')
+  @ApiOperation({ summary: 'Join event' })
+  async joinEvent(@Param('id') id: string, @Body('userId') userId: number) {
+    return this.eventsService.joinEvent(Number(id), userId);
+  }
+
+  @Get(':id/participants')
+  @ApiOperation({ summary: 'Get event participants' })
+  async getParticipants(@Param('id') id: string) {
+    return this.eventsService.getParticipants(Number(id));
   }
 }
