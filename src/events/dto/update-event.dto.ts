@@ -1,15 +1,4 @@
-import { IsString, IsDateString, IsOptional } from 'class-validator';
+import { PartialType } from '@nestjs/mapped-types';
+import { CreateEventDto } from './create-event.dto';
 
-export class UpdateEventDto {
-  @IsOptional()
-  @IsString()
-  title?: string;
-
-  @IsOptional()
-  @IsString()
-  description?: string;
-
-  @IsOptional()
-  @IsDateString()
-  eventDate?: string;
-}
+export class UpdateEventDto extends PartialType(CreateEventDto) {}

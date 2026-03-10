@@ -2,25 +2,31 @@ import {
   Entity,
   PrimaryGeneratedColumn,
   ManyToOne,
-  CreateDateColumn,
-  Index,
+  Unique,
+  JoinColumn,
+  Column,
 } from 'typeorm';
 
 import { User } from '../users/user.entity';
-import { Event } from '../events/event.entity';
+import { Event } from './event.entity';
 
 @Entity()
-@Index(['user', 'event'], { unique: true })
+@Unique(['user', 'event'])
 export class EventParticipant {
-  @PrimaryGeneratedColumn()
-  id: number;
+  @PrimaryGeneratedColumn('uuid')
+  id: string;
 
-  @ManyToOne(() => User)
+  @Column()
+  userId: number;
+
+  @Column()
+  eventId: number;
+
+  @ManyToOne(() => User, { onDelete: 'CASCADE' })
+  @JoinColumn({ name: 'userId' })
   user: User;
 
-  @ManyToOne(() => Event)
+  @ManyToOne(() => Event, { onDelete: 'CASCADE' })
+  @JoinColumn({ name: 'eventId' })
   event: Event;
-
-  @CreateDateColumn()
-  joinedAt: Date;
 }

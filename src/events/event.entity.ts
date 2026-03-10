@@ -5,6 +5,8 @@ import {
   ManyToOne,
   CreateDateColumn,
   UpdateDateColumn,
+  JoinColumn,
+  Index,
 } from 'typeorm';
 
 import { User } from '../users/user.entity';
@@ -20,10 +22,15 @@ export class Event {
   @Column()
   description: string;
 
+  @Index()
   @Column({ type: 'timestamp' })
   eventDate: Date;
 
-  @ManyToOne(() => User, (user) => user.events, { eager: false })
+  @Column()
+  creatorId: number;
+
+  @ManyToOne(() => User, (user) => user.events, { onDelete: 'RESTRICT' })
+  @JoinColumn({ name: 'creatorId' })
   creator: User;
 
   @CreateDateColumn()
