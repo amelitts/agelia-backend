@@ -27,8 +27,18 @@ export class EventsService {
     return this.eventRepository.save(event);
   }
 
-  async findAll(pageNumber?: number, limitNumber?: number) {
-    return this.eventRepository.find();
+  async findAll(pageNumber = 1, limitNumber = 10) {
+    const skip = (pageNumber - 1) * limitNumber;
+
+    const events = await this.eventRepository.find({
+      skip,
+      take: limitNumber,
+      order: {
+        id: 'DESC',
+      },
+    });
+
+    return events;
   }
 
   async findOne(id: number) {
