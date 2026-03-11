@@ -5,6 +5,7 @@ import {
   Unique,
   JoinColumn,
   Column,
+  Index,
 } from 'typeorm';
 
 import { User } from '../users/user.entity';
@@ -16,9 +17,11 @@ export class EventParticipant {
   @PrimaryGeneratedColumn()
   id: number;
 
+  @Index()
   @Column()
   userId: number;
 
+  @Index()
   @Column()
   eventId: number;
 

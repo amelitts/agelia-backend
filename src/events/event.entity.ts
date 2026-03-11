@@ -16,7 +16,7 @@ export class Event {
   @PrimaryGeneratedColumn()
   id: number;
 
-  @Column()
+  @Column({ length: 200 })
   title: string;
 
   @Column({ type: 'text' })

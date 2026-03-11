@@ -30,7 +30,10 @@ export class EventResponseDto {
     dto.description = event.description;
     dto.eventDate = event.eventDate;
     dto.createdAt = event.createdAt;
-    dto.creator = UserResponseDto.fromEntity(event.creator);
+
+    if (event.creator) {
+      dto.creator = UserResponseDto.fromEntity(event.creator);
+    }
 
     return dto;
   }
