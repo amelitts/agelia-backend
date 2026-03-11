@@ -11,10 +11,10 @@ import { User } from '../users/user.entity';
 import { Event } from './event.entity';
 
 @Entity()
-@Unique(['user', 'event'])
+@Unique(['userId', 'eventId'])
 export class EventParticipant {
-  @PrimaryGeneratedColumn('uuid')
-  id: string;
+  @PrimaryGeneratedColumn()
+  id: number;
 
   @Column()
   userId: number;

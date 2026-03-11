@@ -21,7 +21,7 @@ export class EventsController {
 
   @Post()
   create(@Body() createEventDto: CreateEventDto) {
-    const creatorId = 1;
+    const creatorId = 1; // temporal hasta tener autenticación
     return this.eventsService.create(createEventDto, creatorId);
   }
 
@@ -50,7 +50,7 @@ export class EventsController {
 
   @Post(':id/participants')
   joinEvent(@Param('id', ParseIntPipe) id: number) {
-    const userId = 1;
+    const userId = 1; // temporal hasta tener autenticación
     return this.eventsService.joinEvent(id, userId);
   }
 

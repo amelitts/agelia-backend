@@ -19,7 +19,7 @@ export class Event {
   @Column()
   title: string;
 
-  @Column()
+  @Column({ type: 'text' })
   description: string;
 
   @Index()

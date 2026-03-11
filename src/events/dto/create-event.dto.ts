@@ -10,5 +10,6 @@ export class CreateEventDto {
   description: string;
 
   @IsDateString()
+  @IsNotEmpty()
   eventDate: string;
 }

@@ -100,8 +100,8 @@ export class EventsService {
 
     const existing = await this.participantRepository.findOne({
       where: {
-        event: { id: eventId },
-        user: { id: userId },
+        eventId,
+        userId,
       },
     });
 
@@ -110,6 +110,8 @@ export class EventsService {
     }
 
     const participant = this.participantRepository.create({
+      eventId,
+      userId,
       event,
       user,
     });
@@ -127,7 +129,7 @@ export class EventsService {
     }
 
     return this.participantRepository.find({
-      where: { event: { id: eventId } },
+      where: { eventId },
       relations: ['user'],
     });
   }
