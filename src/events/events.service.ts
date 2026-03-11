@@ -10,6 +10,7 @@ import { Event } from './event.entity';
 import { EventParticipant } from './event-participant.entity';
 import { CreateEventDto } from './dto/create-event.dto';
 import { UpdateEventDto } from './dto/update-event.dto';
+import { EventResponseDto } from './dto/event-response.dto';
 import { User } from '../users/user.entity';
 
 @Injectable()
@@ -28,7 +29,7 @@ export class EventsService {
   async create(
     createEventDto: CreateEventDto,
     creatorId: number,
-  ): Promise<Event> {
+  ): Promise<EventResponseDto> {
     const creator = await this.userRepository.findOne({
       where: { id: creatorId },
     });
@@ -42,17 +43,30 @@ export class EventsService {
       creator,
     });
 
-    return this.eventRepository.save(event);
+    const saved = await this.eventRepository.save(event);
+
+    const fullEvent = await this.eventRepository.findOne({
+      where: { id: saved.id },
+      relations: ['creator'],
+    });
+
+    if (!fullEvent) {
+      throw new NotFoundException('Event not found');
+    }
+
+    return EventResponseDto.fromEntity(fullEvent);
   }
 
-  async findAll(): Promise<Event[]> {
-    return this.eventRepository.find({
+  async findAll(): Promise<EventResponseDto[]> {
+    const events = await this.eventRepository.find({
       relations: ['creator'],
       order: { createdAt: 'DESC' },
     });
+
+    return events.map((event) => EventResponseDto.fromEntity(event));
   }
 
-  async findOne(id: number): Promise<Event> {
+  async findOne(id: number): Promise<EventResponseDto> {
     const event = await this.eventRepository.findOne({
       where: { id },
       relations: ['creator'],
@@ -62,19 +76,37 @@ export class EventsService {
       throw new NotFoundException('Event not found');
     }
 
-    return event;
+    return EventResponseDto.fromEntity(event);
   }
 
-  async update(id: number, updateEventDto: UpdateEventDto): Promise<Event> {
-    const event = await this.findOne(id);
+  async update(
+    id: number,
+    updateEventDto: UpdateEventDto,
+  ): Promise<EventResponseDto> {
+    const event = await this.eventRepository.findOne({
+      where: { id },
+      relations: ['creator'],
+    });
+
+    if (!event) {
+      throw new NotFoundException('Event not found');
+    }
 
     Object.assign(event, updateEventDto);
 
-    return this.eventRepository.save(event);
+    await this.eventRepository.save(event);
+
+    return EventResponseDto.fromEntity(event);
   }
 
   async remove(id: number): Promise<{ message: string }> {
-    const event = await this.findOne(id);
+    const event = await this.eventRepository.findOne({
+      where: { id },
+    });
+
+    if (!event) {
+      throw new NotFoundException('Event not found');
+    }
 
     await this.eventRepository.remove(event);
 
@@ -119,7 +151,7 @@ export class EventsService {
     return this.participantRepository.save(participant);
   }
 
-  async getParticipants(eventId: number): Promise<EventParticipant[]> {
+  async getParticipants(eventId: number): Promise<User[]> {
     const event = await this.eventRepository.findOne({
       where: { id: eventId },
     });
@@ -128,9 +160,11 @@ export class EventsService {
       throw new NotFoundException('Event not found');
     }
 
-    return this.participantRepository.find({
+    const participants = await this.participantRepository.find({
       where: { eventId },
       relations: ['user'],
     });
+
+    return participants.map((participant) => participant.user);
   }
 }

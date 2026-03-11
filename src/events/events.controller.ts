@@ -7,12 +7,22 @@ import {
   Param,
   Delete,
   ParseIntPipe,
+  Req,
 } from '@nestjs/common';
 import { ApiBearerAuth } from '@nestjs/swagger';
+import { Request } from 'express';
 
 import { EventsService } from './events.service';
 import { CreateEventDto } from './dto/create-event.dto';
 import { UpdateEventDto } from './dto/update-event.dto';
+
+type RequestWithUser = Request & {
+  user: {
+    id: number;
+    email: string;
+    role: string;
+  };
+};
 
 @ApiBearerAuth()
 @Controller('events')
@@ -20,8 +30,8 @@ export class EventsController {
   constructor(private readonly eventsService: EventsService) {}
 
   @Post()
-  create(@Body() createEventDto: CreateEventDto) {
-    const creatorId = 1; // temporal hasta tener autenticación
+  create(@Body() createEventDto: CreateEventDto, @Req() req: RequestWithUser) {
+    const creatorId = req.user.id;
     return this.eventsService.create(createEventDto, creatorId);
   }
 
@@ -49,8 +59,11 @@ export class EventsController {
   }
 
   @Post(':id/participants')
-  joinEvent(@Param('id', ParseIntPipe) id: number) {
-    const userId = 1; // temporal hasta tener autenticación
+  joinEvent(
+    @Param('id', ParseIntPipe) id: number,
+    @Req() req: RequestWithUser,
+  ) {
+    const userId = req.user.id;
     return this.eventsService.joinEvent(id, userId);
   }
 
