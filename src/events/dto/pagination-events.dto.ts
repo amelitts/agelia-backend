@@ -3,24 +3,24 @@ import { IsOptional, IsNumber, IsDateString } from 'class-validator';
 import { Type } from 'class-transformer';
 
 export class PaginationEventsDto {
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({ example: 1 })
   @IsOptional()
   @Type(() => Number)
   @IsNumber()
-  limit?: number;
+  page?: number;
 
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({ example: 10 })
   @IsOptional()
   @Type(() => Number)
   @IsNumber()
-  offset?: number;
+  pageSize?: number;
 
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({ example: '2026-03-01' })
   @IsOptional()
   @IsDateString()
   from?: string;
 
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({ example: '2026-03-31' })
   @IsOptional()
   @IsDateString()
   to?: string;

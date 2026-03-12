@@ -1,21 +1,18 @@
 import {
   Injectable,
   NotFoundException,
-  ConflictException,
   BadRequestException,
+  ForbiddenException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository, MoreThanOrEqual, LessThanOrEqual } from 'typeorm';
+import { Repository } from 'typeorm';
 
 import { Event } from './event.entity';
 import { EventParticipant } from './event-participant.entity';
+import { User } from '../users/user.entity';
+
 import { CreateEventDto } from './dto/create-event.dto';
 import { UpdateEventDto } from './dto/update-event.dto';
-import { EventResponseDto } from './dto/event-response.dto';
-import { PaginationEventsDto } from './dto/pagination-events.dto';
-import { ParticipantResponseDto } from './dto/participant-response.dto';
-
-import { User } from '../users/user.entity';
 
 @Injectable()
 export class EventsService {
@@ -33,61 +30,45 @@ export class EventsService {
   async create(
     createEventDto: CreateEventDto,
     creatorId: number,
-  ): Promise<EventResponseDto> {
-    const creator = await this.userRepository.findOne({
-      where: { id: creatorId },
-    });
+  ): Promise<Event> {
+    const eventDate = new Date(createEventDto.eventDate);
 
-    if (!creator) {
-      throw new NotFoundException('Creator not found');
+    if (eventDate <= new Date()) {
+      throw new BadRequestException('Event date must be in the future');
     }
 
     const event = this.eventRepository.create({
       ...createEventDto,
-      creator,
+      creatorId,
     });
 
-    const saved = await this.eventRepository.save(event);
-
-    const fullEvent = await this.eventRepository.findOne({
-      where: { id: saved.id },
-      relations: ['creator'],
-    });
-
-    if (!fullEvent) {
-      throw new NotFoundException('Event not found');
-    }
-
-    return EventResponseDto.fromEntity(fullEvent);
+    return this.eventRepository.save(event);
   }
 
-  async findAll(
-    paginationDto: PaginationEventsDto,
-  ): Promise<EventResponseDto[]> {
-    const { limit = 10, offset = 0, from, to } = paginationDto;
-
-    const where: any = {};
-
-    if (from) {
-      where.eventDate = MoreThanOrEqual(new Date(from));
+  async findAll(page: number, pageSize: number) {
+    if (page < 1 || pageSize < 1) {
+      throw new BadRequestException('Invalid pagination values');
     }
 
-    if (to) {
-      where.eventDate = LessThanOrEqual(new Date(to));
-    }
+    const safePageSize = Math.min(pageSize, 50);
+    const skip = (page - 1) * safePageSize;
 
-    const events = await this.eventRepository.find({
-      where,
+    const [events, total] = await this.eventRepository.findAndCount({
       relations: ['creator'],
+      take: safePageSize,
+      skip,
       order: { eventDate: 'ASC' },
-      take: Number(limit),
-      skip: Number(offset),
     });
 
-    return events.map((event) => EventResponseDto.fromEntity(event));
+    return {
+      data: events,
+      total,
+      page,
+      pageSize: safePageSize,
+    };
   }
 
-  async findOne(id: number): Promise<EventResponseDto> {
+  async findOne(id: number): Promise<Event> {
     const event = await this.eventRepository.findOne({
       where: { id },
       relations: ['creator'],
@@ -97,54 +78,44 @@ export class EventsService {
       throw new NotFoundException('Event not found');
     }
 
-    return EventResponseDto.fromEntity(event);
+    return event;
   }
 
-  async update(
-    id: number,
-    updateEventDto: UpdateEventDto,
-  ): Promise<EventResponseDto> {
-    const event = await this.eventRepository.findOne({
-      where: { id },
-      relations: ['creator'],
-    });
+  async update(id: number, updateEventDto: UpdateEventDto): Promise<Event> {
+    const event = await this.findOne(id);
 
-    if (!event) {
-      throw new NotFoundException('Event not found');
+    if (updateEventDto.eventDate) {
+      const newDate = new Date(updateEventDto.eventDate);
+
+      if (newDate <= new Date()) {
+        throw new BadRequestException('Event date must be in the future');
+      }
     }
 
     Object.assign(event, updateEventDto);
 
-    await this.eventRepository.save(event);
-
-    return EventResponseDto.fromEntity(event);
+    return this.eventRepository.save(event);
   }
 
-  async remove(id: number): Promise<{ message: string }> {
-    const event = await this.eventRepository.findOne({
-      where: { id },
-    });
+  async remove(id: number, userId: number, role: string): Promise<void> {
+    const event = await this.findOne(id);
 
-    if (!event) {
-      throw new NotFoundException('Event not found');
+    if (role !== 'ADMIN' && event.creatorId !== userId) {
+      throw new ForbiddenException('You cannot delete this event');
     }
 
     await this.eventRepository.remove(event);
-
-    return { message: 'Event deleted' };
   }
 
-  async joinEvent(eventId: number, userId: number): Promise<EventParticipant> {
-    const event = await this.eventRepository.findOne({
-      where: { id: eventId },
-    });
-
-    if (!event) {
-      throw new NotFoundException('Event not found');
-    }
+  async joinEvent(eventId: number, userId: number) {
+    const event = await this.findOne(eventId);
 
     if (event.creatorId === userId) {
       throw new BadRequestException('Creator cannot join their own event');
+    }
+
+    if (event.eventDate <= new Date()) {
+      throw new BadRequestException('Cannot join past events');
     }
 
     const user = await this.userRepository.findOne({
@@ -155,17 +126,19 @@ export class EventsService {
       throw new NotFoundException('User not found');
     }
 
-    const existing = await this.participantRepository.findOne({
-      where: { eventId, userId },
+    const existingParticipant = await this.participantRepository.findOne({
+      where: {
+        event: { id: eventId },
+        user: { id: userId },
+      },
+      relations: ['event', 'user'],
     });
 
-    if (existing) {
-      throw new ConflictException('User already joined this event');
+    if (existingParticipant) {
+      throw new BadRequestException('User already joined this event');
     }
 
     const participant = this.participantRepository.create({
-      eventId,
-      userId,
       event,
       user,
     });
@@ -173,22 +146,16 @@ export class EventsService {
     return this.participantRepository.save(participant);
   }
 
-  async getParticipants(eventId: number): Promise<ParticipantResponseDto[]> {
-    const event = await this.eventRepository.findOne({
-      where: { id: eventId },
-    });
-
-    if (!event) {
-      throw new NotFoundException('Event not found');
-    }
+  async getParticipants(eventId: number) {
+    await this.findOne(eventId);
 
     const participants = await this.participantRepository.find({
-      where: { eventId },
+      where: {
+        event: { id: eventId },
+      },
       relations: ['user'],
     });
 
-    return participants.map((participant) =>
-      ParticipantResponseDto.fromEntity(participant.user),
-    );
+    return participants.map((p) => p.user);
   }
 }

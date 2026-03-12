@@ -9,14 +9,15 @@ import {
   ParseIntPipe,
   Req,
   Query,
+  BadRequestException,
 } from '@nestjs/common';
 import { Request } from 'express';
-import { ApiBearerAuth, ApiOperation, ApiQuery } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiOperation } from '@nestjs/swagger';
 
 import { EventsService } from './events.service';
 import { CreateEventDto } from './dto/create-event.dto';
 import { UpdateEventDto } from './dto/update-event.dto';
-import { PaginationEventsDto } from './dto/pagination-events.dto';
+import { EventResponseDto } from './dto/event-response.dto';
 
 @ApiBearerAuth()
 @Controller('events')
@@ -25,50 +26,81 @@ export class EventsController {
 
   @Post()
   @ApiOperation({ summary: 'Create a new event' })
-  create(@Body() createEventDto: CreateEventDto, @Req() req: Request) {
-    const creatorId = (req as any).user.id;
-    return this.eventsService.create(createEventDto, creatorId);
+  async create(@Body() createEventDto: CreateEventDto, @Req() req: Request) {
+    const user = (req as any).user;
+
+    const event = await this.eventsService.create(createEventDto, user.id);
+
+    return EventResponseDto.fromEntity(event);
   }
 
   @Get()
   @ApiOperation({ summary: 'Get events with pagination' })
-  @ApiQuery({ name: 'limit', required: false, type: Number })
-  @ApiQuery({ name: 'offset', required: false, type: Number })
-  findAll(@Query() paginationDto: PaginationEventsDto) {
-    return this.eventsService.findAll(paginationDto);
+  async findAll(
+    @Query('page') page?: string,
+    @Query('pageSize') pageSize?: string,
+  ) {
+    const pageNumber = page ? Number(page) : 1;
+    const sizeNumber = pageSize ? Number(pageSize) : 10;
+
+    if (Number.isNaN(pageNumber) || pageNumber < 1) {
+      throw new BadRequestException('Page must be a positive number');
+    }
+
+    if (Number.isNaN(sizeNumber) || sizeNumber < 1) {
+      throw new BadRequestException('Page size must be a positive number');
+    }
+
+    const limit = Math.min(sizeNumber, 50);
+
+    const result = await this.eventsService.findAll(pageNumber, limit);
+
+    return {
+      total: result.total,
+      page: result.page,
+      pageSize: result.pageSize,
+      data: result.data.map((event) => EventResponseDto.fromEntity(event)),
+    };
   }
 
   @Get(':id')
   @ApiOperation({ summary: 'Get event by id' })
-  findOne(@Param('id', ParseIntPipe) id: number) {
-    return this.eventsService.findOne(id);
+  async findOne(@Param('id', ParseIntPipe) id: number) {
+    const event = await this.eventsService.findOne(id);
+    return EventResponseDto.fromEntity(event);
   }
 
   @Patch(':id')
   @ApiOperation({ summary: 'Update event' })
-  update(
+  async update(
     @Param('id', ParseIntPipe) id: number,
     @Body() updateEventDto: UpdateEventDto,
   ) {
-    return this.eventsService.update(id, updateEventDto);
+    const event = await this.eventsService.update(id, updateEventDto);
+    return EventResponseDto.fromEntity(event);
   }
 
   @Delete(':id')
   @ApiOperation({ summary: 'Delete event' })
-  remove(@Param('id', ParseIntPipe) id: number) {
-    return this.eventsService.remove(id);
+  async remove(@Param('id', ParseIntPipe) id: number, @Req() req: Request) {
+    const user = (req as any).user;
+
+    await this.eventsService.remove(id, user.id, user.role);
+
+    return { message: 'Event deleted successfully' };
   }
 
   @Post(':id/participants')
   @ApiOperation({ summary: 'Join an event' })
-  joinEvent(@Param('id', ParseIntPipe) id: number, @Req() req: Request) {
-    const userId = (req as any).user.id;
-    return this.eventsService.joinEvent(id, userId);
+  async joinEvent(@Param('id', ParseIntPipe) id: number, @Req() req: Request) {
+    const user = (req as any).user;
+
+    return this.eventsService.joinEvent(id, user.id);
   }
 
   @Get(':id/participants')
   @ApiOperation({ summary: 'Get event participants' })
-  getParticipants(@Param('id', ParseIntPipe) id: number) {
+  async getParticipants(@Param('id', ParseIntPipe) id: number) {
     return this.eventsService.getParticipants(id);
   }
 }
