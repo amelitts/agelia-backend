@@ -18,19 +18,30 @@ npm install
 
 ## Variables de entorno
 
-Crear un archivo `.env` en la raíz del proyecto.
+El proyecto utiliza variables de entorno para la configuración.
+
+En el repositorio hay un archivo **`.env.example`** que sirve como ejemplo.
+
+Para configurar el proyecto:
+
+1. Copiar el archivo `.env.example`
+2. Crear un nuevo archivo llamado `.env`
+3. Rellenar los valores necesarios según tu entorno
 
 Ejemplo:
 
 ```
 DB_HOST=localhost
 DB_PORT=3306
-DB_USERNAME=root
+DB_USER=root
 DB_PASSWORD=password
-DB_DATABASE=agelia
+DB_NAME=agelia_backend
 
 JWT_SECRET=secret
+JWT_EXPIRES_IN=1h
 ```
+
+El archivo `.env` no se sube al repositorio por seguridad.
 
 ---
 
@@ -38,7 +49,7 @@ JWT_SECRET=secret
 
 El proyecto utiliza **MySQL** junto con **TypeORM**.
 
-Las tablas se crean mediante migraciones.
+Las tablas se crean mediante **migraciones**.
 
 Para ejecutar las migraciones:
 
@@ -127,13 +138,18 @@ Endpoints principales:
 - actualizar evento
 - eliminar evento
 
+Un evento solo puede ser eliminado por su **creador** o por un usuario con rol **ADMIN**.
+
 ---
 
 ### Participants
 
 Permite que los usuarios se unan a eventos.
 
-Un usuario no puede unirse a su propio evento.
+Reglas principales:
+
+- un usuario no puede unirse a su propio evento
+- un usuario no puede unirse dos veces al mismo evento
 
 Endpoints:
 
@@ -151,6 +167,12 @@ page
 pageSize
 ```
 
+Ejemplo:
+
+```
+GET /events?page=1&pageSize=10
+```
+
 Ejemplo de respuesta:
 
 ```
@@ -162,21 +184,25 @@ Ejemplo de respuesta:
 }
 ```
 
+---
+
 ## Estructura del proyecto
 
+```
 src/
 
-auth/  
+auth/
 Control de autenticación y JWT.
 
-users/  
+users/
 CRUD de usuarios y gestión de roles.
 
-events/  
+events/
 Gestión de eventos creados por usuarios.
 
-common/  
+common/
 Filtros, interceptores y utilidades compartidas.
 
-migrations/  
+migrations/
 Migraciones de base de datos.
+```

@@ -18,11 +18,11 @@ export class EventParticipant {
   id: number;
 
   @Index()
-  @Column()
+  @Column({ type: 'int' })
   userId: number;
 
   @Index()
-  @Column()
+  @Column({ type: 'int' })
   eventId: number;
 
   @ManyToOne(() => User, { onDelete: 'CASCADE' })

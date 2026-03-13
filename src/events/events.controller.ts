@@ -10,6 +10,8 @@ import {
   Req,
   Query,
   BadRequestException,
+  HttpCode,
+  HttpStatus,
 } from '@nestjs/common';
 import { Request } from 'express';
 import { ApiBearerAuth, ApiOperation } from '@nestjs/swagger';
@@ -26,7 +28,10 @@ export class EventsController {
 
   @Post()
   @ApiOperation({ summary: 'Create a new event' })
-  async create(@Body() createEventDto: CreateEventDto, @Req() req: Request) {
+  async create(
+    @Body() createEventDto: CreateEventDto,
+    @Req() req: Request,
+  ): Promise<EventResponseDto> {
     const user = (req as any).user;
 
     const event = await this.eventsService.create(createEventDto, user.id);
@@ -65,8 +70,11 @@ export class EventsController {
 
   @Get(':id')
   @ApiOperation({ summary: 'Get event by id' })
-  async findOne(@Param('id', ParseIntPipe) id: number) {
+  async findOne(
+    @Param('id', ParseIntPipe) id: number,
+  ): Promise<EventResponseDto> {
     const event = await this.eventsService.findOne(id);
+
     return EventResponseDto.fromEntity(event);
   }
 
@@ -75,19 +83,22 @@ export class EventsController {
   async update(
     @Param('id', ParseIntPipe) id: number,
     @Body() updateEventDto: UpdateEventDto,
-  ) {
+  ): Promise<EventResponseDto> {
     const event = await this.eventsService.update(id, updateEventDto);
+
     return EventResponseDto.fromEntity(event);
   }
 
   @Delete(':id')
+  @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Delete event' })
-  async remove(@Param('id', ParseIntPipe) id: number, @Req() req: Request) {
+  async remove(
+    @Param('id', ParseIntPipe) id: number,
+    @Req() req: Request,
+  ): Promise<void> {
     const user = (req as any).user;
 
     await this.eventsService.remove(id, user.id, user.role);
-
-    return { message: 'Event deleted successfully' };
   }
 
   @Post(':id/participants')

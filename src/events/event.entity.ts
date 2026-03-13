@@ -26,7 +26,7 @@ export class Event {
   @Column({ type: 'timestamp' })
   eventDate: Date;
 
-  @Column()
+  @Column({ type: 'int' })
   creatorId: number;
 
   @ManyToOne(() => User, (user) => user.events, { onDelete: 'RESTRICT' })

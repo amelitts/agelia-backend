@@ -45,7 +45,15 @@ export class EventsService {
     return this.eventRepository.save(event);
   }
 
-  async findAll(page: number, pageSize: number) {
+  async findAll(
+    page: number,
+    pageSize: number,
+  ): Promise<{
+    data: Event[];
+    total: number;
+    page: number;
+    pageSize: number;
+  }> {
     if (page < 1 || pageSize < 1) {
       throw new BadRequestException('Invalid pagination values');
     }
@@ -100,7 +108,10 @@ export class EventsService {
   async remove(id: number, userId: number, role: string): Promise<void> {
     const event = await this.findOne(id);
 
-    if (role !== 'ADMIN' && event.creatorId !== userId) {
+    const isCreator = event.creatorId === userId;
+    const isAdmin = role === 'ADMIN';
+
+    if (!isCreator && !isAdmin) {
       throw new ForbiddenException('You cannot delete this event');
     }
 
@@ -146,7 +157,7 @@ export class EventsService {
     return this.participantRepository.save(participant);
   }
 
-  async getParticipants(eventId: number) {
+  async getParticipants(eventId: number): Promise<User[]> {
     await this.findOne(eventId);
 
     const participants = await this.participantRepository.find({
