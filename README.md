@@ -2,7 +2,7 @@
 
 Backend desarrollado con **NestJS** para gestionar usuarios y eventos.
 
-Incluye autenticación con JWT, control de roles y sistema de participantes para los eventos.
+Incluye autenticación con **JWT**, control de **roles** y sistema de **participantes** para eventos.
 
 ---
 
@@ -18,40 +18,42 @@ npm install
 
 ## Variables de entorno
 
-El proyecto utiliza variables de entorno para la configuración.
+El proyecto utiliza variables de entorno para su configuración.
 
-En el repositorio hay un archivo **`.env.example`** que sirve como ejemplo.
+### Base de datos
 
-Para configurar el proyecto:
+**DB_HOST**  
+Host donde se ejecuta la base de datos MySQL.
 
-1. Copiar el archivo `.env.example`
-2. Crear un nuevo archivo llamado `.env`
-3. Rellenar los valores necesarios según tu entorno
+**DB_PORT**  
+Puerto de conexión de MySQL.
 
-Ejemplo:
+**DB_USER**  
+Usuario de la base de datos.
 
-```
-DB_HOST=localhost
-DB_PORT=3306
-DB_USER=root
-DB_PASSWORD=password
-DB_NAME=agelia_backend
+**DB_PASSWORD**  
+Contraseña del usuario de base de datos.
 
-JWT_SECRET=secret
-JWT_EXPIRES_IN=1h
-```
+**DB_NAME**  
+Nombre de la base de datos utilizada por la aplicación.
 
-El archivo `.env` no se sube al repositorio por seguridad.
+### JWT
+
+**JWT_SECRET**  
+Clave utilizada para firmar los tokens JWT.
+
+**JWT_EXPIRES_IN**  
+Tiempo de expiración del token JWT.
 
 ---
 
 ## Base de datos
 
-El proyecto utiliza **MySQL** junto con **TypeORM**.
+El proyecto utiliza **MySQL** con **TypeORM**.
 
-Las tablas se crean mediante **migraciones**.
+Las tablas se gestionan mediante **migraciones**.
 
-Para ejecutar las migraciones:
+Ejecutar migraciones:
 
 ```bash
 npm run migration:run
@@ -61,13 +63,13 @@ npm run migration:run
 
 ## Ejecutar el proyecto
 
-Para arrancar el servidor en modo desarrollo:
+Iniciar el servidor en desarrollo:
 
 ```bash
 npm run start:dev
 ```
 
-El servidor se ejecuta en:
+Servidor disponible en:
 
 ```
 http://localhost:3000
@@ -77,7 +79,7 @@ http://localhost:3000
 
 ## Swagger
 
-La documentación de la API está disponible en:
+Documentación de la API disponible en:
 
 ```
 http://localhost:3000/api
@@ -89,13 +91,13 @@ Desde Swagger se pueden probar todos los endpoints.
 
 ## Autenticación
 
-El sistema utiliza **JWT**.
+La autenticación se gestiona mediante **JWT**.
 
 Flujo básico:
 
 1. Crear usuario
-2. Hacer login
-3. Copiar el `access_token`
+2. Login
+3. Obtener `access_token`
 4. Autorizar en Swagger usando:
 
 ```
@@ -104,11 +106,26 @@ Bearer TOKEN
 
 ---
 
+## Recuperación de contraseña
+
+Endpoints disponibles:
+
+```
+POST /auth/forgot-password
+POST /auth/reset-password
+```
+
+En entorno de desarrollo no se envía email.
+
+El token de reset se muestra en consola usando `console.info`, lo que permite probar el flujo sin integrar un servicio de correo.
+
+---
+
 ## Módulos
 
 ### Users
 
-Gestión de usuarios del sistema.
+Gestión de usuarios.
 
 Incluye:
 
@@ -117,7 +134,7 @@ Incluye:
 - actualización
 - eliminación
 
-Los usuarios pueden tener dos roles:
+Roles disponibles:
 
 - USER
 - ADMIN
@@ -126,9 +143,7 @@ Los usuarios pueden tener dos roles:
 
 ### Events
 
-Permite crear y gestionar eventos.
-
-Cada evento tiene un **creator**, que corresponde al usuario que lo creó.
+Gestión de eventos creados por usuarios.
 
 Endpoints principales:
 
@@ -138,7 +153,10 @@ Endpoints principales:
 - actualizar evento
 - eliminar evento
 
-Un evento solo puede ser eliminado por su **creador** o por un usuario con rol **ADMIN**.
+Un evento solo puede eliminarse por:
+
+- su **creador**
+- un usuario con rol **ADMIN**
 
 ---
 
@@ -146,21 +164,23 @@ Un evento solo puede ser eliminado por su **creador** o por un usuario con rol *
 
 Permite que los usuarios se unan a eventos.
 
-Reglas principales:
+Reglas:
 
 - un usuario no puede unirse a su propio evento
 - un usuario no puede unirse dos veces al mismo evento
 
 Endpoints:
 
-- unirse a evento
-- ver participantes de un evento
+```
+POST /events/:id/participants
+GET /events/:id/participants
+```
 
 ---
 
 ## Paginación
 
-Los endpoints que devuelven listas utilizan paginación mediante:
+Los endpoints que devuelven listas utilizan:
 
 ```
 page
@@ -173,7 +193,7 @@ Ejemplo:
 GET /events?page=1&pageSize=10
 ```
 
-Ejemplo de respuesta:
+Respuesta:
 
 ```
 {
@@ -192,16 +212,16 @@ Ejemplo de respuesta:
 src/
 
 auth/
-Control de autenticación y JWT.
+Autenticación y JWT.
 
 users/
-CRUD de usuarios y gestión de roles.
+CRUD de usuarios y roles.
 
 events/
-Gestión de eventos creados por usuarios.
+Gestión de eventos.
 
 common/
-Filtros, interceptores y utilidades compartidas.
+Filtros y utilidades compartidas.
 
 migrations/
 Migraciones de base de datos.

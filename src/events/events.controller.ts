@@ -21,6 +21,15 @@ import { CreateEventDto } from './dto/create-event.dto';
 import { UpdateEventDto } from './dto/update-event.dto';
 import { EventResponseDto } from './dto/event-response.dto';
 
+import { UserRole } from '../users/enums/user-role.enum';
+
+interface AuthRequest extends Request {
+  user: {
+    id: number;
+    role: UserRole;
+  };
+}
+
 @ApiBearerAuth()
 @Controller('events')
 export class EventsController {
@@ -30,9 +39,9 @@ export class EventsController {
   @ApiOperation({ summary: 'Create a new event' })
   async create(
     @Body() createEventDto: CreateEventDto,
-    @Req() req: Request,
+    @Req() req: AuthRequest,
   ): Promise<EventResponseDto> {
-    const user = (req as any).user;
+    const user = req.user;
 
     const event = await this.eventsService.create(createEventDto, user.id);
 
@@ -94,17 +103,20 @@ export class EventsController {
   @ApiOperation({ summary: 'Delete event' })
   async remove(
     @Param('id', ParseIntPipe) id: number,
-    @Req() req: Request,
+    @Req() req: AuthRequest,
   ): Promise<void> {
-    const user = (req as any).user;
+    const user = req.user;
 
     await this.eventsService.remove(id, user.id, user.role);
   }
 
   @Post(':id/participants')
   @ApiOperation({ summary: 'Join an event' })
-  async joinEvent(@Param('id', ParseIntPipe) id: number, @Req() req: Request) {
-    const user = (req as any).user;
+  async joinEvent(
+    @Param('id', ParseIntPipe) id: number,
+    @Req() req: AuthRequest,
+  ) {
+    const user = req.user;
 
     return this.eventsService.joinEvent(id, user.id);
   }

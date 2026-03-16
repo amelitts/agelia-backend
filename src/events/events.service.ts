@@ -10,6 +10,7 @@ import { Repository } from 'typeorm';
 import { Event } from './event.entity';
 import { EventParticipant } from './event-participant.entity';
 import { User } from '../users/user.entity';
+import { UserRole } from '../users/enums/user-role.enum';
 
 import { CreateEventDto } from './dto/create-event.dto';
 import { UpdateEventDto } from './dto/update-event.dto';
@@ -105,11 +106,11 @@ export class EventsService {
     return this.eventRepository.save(event);
   }
 
-  async remove(id: number, userId: number, role: string): Promise<void> {
+  async remove(id: number, userId: number, role: UserRole): Promise<void> {
     const event = await this.findOne(id);
 
     const isCreator = event.creatorId === userId;
-    const isAdmin = role === 'ADMIN';
+    const isAdmin = role === UserRole.ADMIN;
 
     if (!isCreator && !isAdmin) {
       throw new ForbiddenException('You cannot delete this event');
