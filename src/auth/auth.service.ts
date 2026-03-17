@@ -8,6 +8,7 @@ import * as bcrypt from 'bcrypt';
 
 import { UsersService } from '../users/users.service';
 import { LoginDto } from './dto/login.dto';
+import { CreateUserDto } from '../users/dto/create-user.dto';
 
 @Injectable()
 export class AuthService {
@@ -38,6 +39,24 @@ export class AuthService {
     };
   }
 
+  async register(createUserDto: CreateUserDto) {
+    const existingUser = await this.usersService.findByEmail(
+      createUserDto.email,
+    );
+
+    if (existingUser) {
+      throw new BadRequestException('Email already exists');
+    }
+
+    const user = await this.usersService.create(createUserDto);
+
+    const payload = { sub: user.id, role: user.role };
+
+    return {
+      access_token: this.jwtService.sign(payload),
+    };
+  }
+
   async forgotPassword(email: string) {
     const user = await this.usersService.findByEmail(email);
 
@@ -45,7 +64,15 @@ export class AuthService {
       throw new BadRequestException('User not found');
     }
 
-    const token = this.jwtService.sign({ sub: user.id }, { expiresIn: '15m' });
+    const token = this.jwtService.sign(
+      {
+        sub: user.id,
+        email: user.email,
+      },
+      {
+        expiresIn: '15m',
+      },
+    );
 
     console.info(`Reset password token for ${email}: ${token}`);
 
@@ -54,7 +81,11 @@ export class AuthService {
     };
   }
 
-  async resetPassword(token: string, newPassword: string) {
+  async resetPassword(
+    token: string,
+    newPassword: string,
+    confirmPassword: string,
+  ) {
     let payload: any;
 
     try {
@@ -63,9 +94,23 @@ export class AuthService {
       throw new UnauthorizedException('Invalid or expired token');
     }
 
+    const user = await this.usersService.findOne(payload.sub);
+
+    if (!user) {
+      throw new UnauthorizedException('User not found');
+    }
+
+    if (user.email !== payload.email) {
+      throw new UnauthorizedException('Invalid email');
+    }
+
+    if (newPassword !== confirmPassword) {
+      throw new BadRequestException('Passwords do not match');
+    }
+
     const hashedPassword = await bcrypt.hash(newPassword, 10);
 
-    await this.usersService.update(payload.sub, {
+    await this.usersService.update(user.id, {
       password: hashedPassword,
     });
 
