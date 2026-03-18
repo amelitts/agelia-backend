@@ -41,9 +41,7 @@ export class EventsController {
     @Body() createEventDto: CreateEventDto,
     @Req() req: AuthRequest,
   ): Promise<EventResponseDto> {
-    const user = req.user;
-
-    const event = await this.eventsService.create(createEventDto, user.id);
+    const event = await this.eventsService.create(createEventDto, req.user);
 
     return EventResponseDto.fromEntity(event);
   }
@@ -92,8 +90,9 @@ export class EventsController {
   async update(
     @Param('id', ParseIntPipe) id: number,
     @Body() updateEventDto: UpdateEventDto,
+    @Req() req: AuthRequest,
   ): Promise<EventResponseDto> {
-    const event = await this.eventsService.update(id, updateEventDto);
+    const event = await this.eventsService.update(id, updateEventDto, req.user);
 
     return EventResponseDto.fromEntity(event);
   }
@@ -105,9 +104,7 @@ export class EventsController {
     @Param('id', ParseIntPipe) id: number,
     @Req() req: AuthRequest,
   ): Promise<void> {
-    const user = req.user;
-
-    await this.eventsService.remove(id, user.id, user.role);
+    await this.eventsService.remove(id, req.user);
   }
 
   @Post(':id/participants')
@@ -116,9 +113,7 @@ export class EventsController {
     @Param('id', ParseIntPipe) id: number,
     @Req() req: AuthRequest,
   ) {
-    const user = req.user;
-
-    return this.eventsService.joinEvent(id, user.id);
+    return this.eventsService.joinEvent(id, req.user);
   }
 
   @Get(':id/participants')

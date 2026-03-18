@@ -23,14 +23,11 @@ export class EventsService {
 
     @InjectRepository(EventParticipant)
     private readonly participantRepository: Repository<EventParticipant>,
-
-    @InjectRepository(User)
-    private readonly userRepository: Repository<User>,
   ) {}
 
   async create(
     createEventDto: CreateEventDto,
-    creatorId: number,
+    user: { id: number; role: UserRole },
   ): Promise<Event> {
     const eventDate = new Date(createEventDto.eventDate);
 
@@ -40,7 +37,7 @@ export class EventsService {
 
     const event = this.eventRepository.create({
       ...createEventDto,
-      creatorId,
+      creatorId: user.id,
     });
 
     return this.eventRepository.save(event);
@@ -90,8 +87,19 @@ export class EventsService {
     return event;
   }
 
-  async update(id: number, updateEventDto: UpdateEventDto): Promise<Event> {
+  async update(
+    id: number,
+    updateEventDto: UpdateEventDto,
+    user: { id: number; role: UserRole },
+  ): Promise<Event> {
     const event = await this.findOne(id);
+
+    const isCreator = event.creatorId === user.id;
+    const isAdmin = user.role === UserRole.ADMIN;
+
+    if (!isCreator && !isAdmin) {
+      throw new ForbiddenException('You cannot update this event');
+    }
 
     if (updateEventDto.eventDate) {
       const newDate = new Date(updateEventDto.eventDate);
@@ -106,11 +114,14 @@ export class EventsService {
     return this.eventRepository.save(event);
   }
 
-  async remove(id: number, userId: number, role: UserRole): Promise<void> {
+  async remove(
+    id: number,
+    user: { id: number; role: UserRole },
+  ): Promise<void> {
     const event = await this.findOne(id);
 
-    const isCreator = event.creatorId === userId;
-    const isAdmin = role === UserRole.ADMIN;
+    const isCreator = event.creatorId === user.id;
+    const isAdmin = user.role === UserRole.ADMIN;
 
     if (!isCreator && !isAdmin) {
       throw new ForbiddenException('You cannot delete this event');
@@ -119,10 +130,13 @@ export class EventsService {
     await this.eventRepository.remove(event);
   }
 
-  async joinEvent(eventId: number, userId: number) {
+  async joinEvent(
+    eventId: number,
+    user: { id: number; role: UserRole },
+  ): Promise<EventParticipant> {
     const event = await this.findOne(eventId);
 
-    if (event.creatorId === userId) {
+    if (event.creatorId === user.id) {
       throw new BadRequestException('Creator cannot join their own event');
     }
 
@@ -130,20 +144,11 @@ export class EventsService {
       throw new BadRequestException('Cannot join past events');
     }
 
-    const user = await this.userRepository.findOne({
-      where: { id: userId },
-    });
-
-    if (!user) {
-      throw new NotFoundException('User not found');
-    }
-
     const existingParticipant = await this.participantRepository.findOne({
       where: {
         event: { id: eventId },
-        user: { id: userId },
+        user: { id: user.id },
       },
-      relations: ['event', 'user'],
     });
 
     if (existingParticipant) {
@@ -152,7 +157,7 @@ export class EventsService {
 
     const participant = this.participantRepository.create({
       event,
-      user,
+      user: { id: user.id } as User,
     });
 
     return this.participantRepository.save(participant);

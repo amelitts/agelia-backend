@@ -74,20 +74,25 @@ export class UsersService {
   }
 
   async update(id: number, updateUserDto: UpdateUserDto): Promise<User> {
-    const user = await this.findOne(id);
-
     if (updateUserDto.password) {
       updateUserDto.password = await bcrypt.hash(updateUserDto.password, 10);
     }
 
-    Object.assign(user, updateUserDto);
+    const result = await this.usersRepository.update(id, updateUserDto);
 
-    return this.usersRepository.save(user);
+    if (result.affected === 0) {
+      throw new NotFoundException('User not found');
+    }
+
+    return this.findOne(id);
   }
 
   async remove(id: number): Promise<void> {
-    const user = await this.findOne(id);
-    await this.usersRepository.remove(user);
+    const result = await this.usersRepository.delete(id);
+
+    if (result.affected === 0) {
+      throw new NotFoundException('User not found');
+    }
   }
 
   async findByEmail(email: string): Promise<User | null> {

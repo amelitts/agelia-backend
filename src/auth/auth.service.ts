@@ -48,12 +48,10 @@ export class AuthService {
       throw new BadRequestException('Email already exists');
     }
 
-    const user = await this.usersService.create(createUserDto);
-
-    const payload = { sub: user.id, role: user.role };
+    await this.usersService.create(createUserDto);
 
     return {
-      access_token: this.jwtService.sign(payload),
+      message: 'User created successfully',
     };
   }
 
