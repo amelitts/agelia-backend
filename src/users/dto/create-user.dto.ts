@@ -4,14 +4,14 @@ import { ApiProperty } from '@nestjs/swagger';
 export class CreateUserDto {
   @ApiProperty({
     example: 'user@email.com',
-    description: 'Email del usuario',
+    description: 'User email',
   })
   @IsEmail()
   email: string;
 
   @ApiProperty({
     example: 'Password123',
-    description: 'Contraseña del usuario',
+    description: 'User password',
   })
   @IsNotEmpty()
   @MinLength(6)

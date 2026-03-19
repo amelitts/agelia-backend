@@ -24,6 +24,7 @@ import { Roles } from '../auth/decorators/roles.decorator';
 export class UsersController {
   constructor(private readonly usersService: UsersService) {}
 
+  @Roles('ADMIN')
   @Post()
   @ApiOperation({ summary: 'Create a new user' })
   async create(@Body() createUserDto: CreateUserDto) {
@@ -52,19 +53,10 @@ export class UsersController {
   }
 
   @Roles('ADMIN')
-  @Get(':id')
-  @ApiOperation({ summary: 'Get user by id' })
-  async findOne(@Param('id') id: string) {
-    const user = await this.usersService.findOne(Number(id));
-    return UserResponseDto.fromEntity(user);
-  }
-
-  @Roles('ADMIN')
   @Patch(':id')
   @ApiOperation({ summary: 'Update user' })
   async update(@Param('id') id: string, @Body() updateUserDto: UpdateUserDto) {
-    const user = await this.usersService.update(Number(id), updateUserDto);
-    return UserResponseDto.fromEntity(user);
+    return this.usersService.update(Number(id), updateUserDto);
   }
 
   @Roles('ADMIN')

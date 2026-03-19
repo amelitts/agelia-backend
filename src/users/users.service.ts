@@ -73,7 +73,7 @@ export class UsersService {
     return user;
   }
 
-  async update(id: number, updateUserDto: UpdateUserDto): Promise<User> {
+  async update(id: number, updateUserDto: UpdateUserDto) {
     if (updateUserDto.password) {
       updateUserDto.password = await bcrypt.hash(updateUserDto.password, 10);
     }
@@ -84,7 +84,10 @@ export class UsersService {
       throw new NotFoundException('User not found');
     }
 
-    return this.findOne(id);
+    return {
+      message: 'User updated successfully',
+      affected: result.affected,
+    };
   }
 
   async remove(id: number): Promise<void> {
