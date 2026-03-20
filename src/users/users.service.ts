@@ -39,7 +39,15 @@ export class UsersService {
     return this.usersRepository.save(user);
   }
 
-  async findAll(page = 1, pageSize = 10) {
+  async findAll(
+    page = 1,
+    pageSize = 10,
+  ): Promise<{
+    data: User[];
+    total: number;
+    page: number;
+    pageSize: number;
+  }> {
     if (page < 1 || pageSize < 1) {
       throw new BadRequestException('Invalid pagination values');
     }
@@ -73,21 +81,16 @@ export class UsersService {
     return user;
   }
 
-  async update(id: number, updateUserDto: UpdateUserDto) {
+  async update(id: number, updateUserDto: UpdateUserDto): Promise<User> {
+    const user = await this.findOne(id);
+
     if (updateUserDto.password) {
       updateUserDto.password = await bcrypt.hash(updateUserDto.password, 10);
     }
 
-    const result = await this.usersRepository.update(id, updateUserDto);
+    Object.assign(user, updateUserDto);
 
-    if (result.affected === 0) {
-      throw new NotFoundException('User not found');
-    }
-
-    return {
-      message: 'User updated successfully',
-      affected: result.affected,
-    };
+    return this.usersRepository.save(user);
   }
 
   async remove(id: number): Promise<void> {
