@@ -38,4 +38,25 @@ export class AuthService {
       access_token: this.jwtService.sign(payload),
     };
   }
+
+  async validateGoogleUser(email: string) {
+    let user = await this.usersService.findByEmail(email);
+
+    if (!user) {
+      user = await this.usersService.create({
+        email,
+        password: 'google-auth',
+      });
+    }
+
+    const payload = {
+      sub: user.id,
+      email: user.email,
+      role: user.role,
+    };
+
+    return {
+      access_token: this.jwtService.sign(payload),
+    };
+  }
 }
