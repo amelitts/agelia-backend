@@ -21,6 +21,15 @@ import { CreateEventDto } from './dto/create-event.dto';
 import { UpdateEventDto } from './dto/update-event.dto';
 import { EventResponseDto } from './dto/event-response.dto';
 
+import { UserRole } from '../users/enums/user-role.enum';
+
+interface AuthRequest extends Request {
+  user: {
+    id: number;
+    role: UserRole;
+  };
+}
+
 @ApiBearerAuth()
 @Controller('events')
 export class EventsController {
@@ -30,11 +39,9 @@ export class EventsController {
   @ApiOperation({ summary: 'Create a new event' })
   async create(
     @Body() createEventDto: CreateEventDto,
-    @Req() req: Request,
+    @Req() req: AuthRequest,
   ): Promise<EventResponseDto> {
-    const user = (req as any).user;
-
-    const event = await this.eventsService.create(createEventDto, user.id);
+    const event = await this.eventsService.create(createEventDto, req.user);
 
     return EventResponseDto.fromEntity(event);
   }
@@ -83,8 +90,9 @@ export class EventsController {
   async update(
     @Param('id', ParseIntPipe) id: number,
     @Body() updateEventDto: UpdateEventDto,
+    @Req() req: AuthRequest,
   ): Promise<EventResponseDto> {
-    const event = await this.eventsService.update(id, updateEventDto);
+    const event = await this.eventsService.update(id, updateEventDto, req.user);
 
     return EventResponseDto.fromEntity(event);
   }
@@ -94,19 +102,18 @@ export class EventsController {
   @ApiOperation({ summary: 'Delete event' })
   async remove(
     @Param('id', ParseIntPipe) id: number,
-    @Req() req: Request,
+    @Req() req: AuthRequest,
   ): Promise<void> {
-    const user = (req as any).user;
-
-    await this.eventsService.remove(id, user.id, user.role);
+    await this.eventsService.remove(id, req.user);
   }
 
   @Post(':id/participants')
   @ApiOperation({ summary: 'Join an event' })
-  async joinEvent(@Param('id', ParseIntPipe) id: number, @Req() req: Request) {
-    const user = (req as any).user;
-
-    return this.eventsService.joinEvent(id, user.id);
+  async joinEvent(
+    @Param('id', ParseIntPipe) id: number,
+    @Req() req: AuthRequest,
+  ) {
+    return this.eventsService.joinEvent(id, req.user);
   }
 
   @Get(':id/participants')
