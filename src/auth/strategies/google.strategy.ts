@@ -1,20 +1,39 @@
 import { Injectable } from '@nestjs/common';
 import { PassportStrategy } from '@nestjs/passport';
-import { Strategy } from 'passport-google-oauth20';
+import { Strategy, Profile } from 'passport-google-oauth20';
+import { ConfigService } from '@nestjs/config';
 import { AuthService } from '../auth.service';
 
 @Injectable()
 export class GoogleStrategy extends PassportStrategy(Strategy, 'google') {
-  constructor(private readonly authService: AuthService) {
+  constructor(
+    private readonly configService: ConfigService,
+    private readonly authService: AuthService,
+  ) {
     super({
-      clientID: 'GOOGLE_CLIENT_ID',
-      clientSecret: 'GOOGLE_CLIENT_SECRET',
-      callbackURL: 'http://localhost:3000/auth/google/callback',
+      clientID: configService.get<string>('GOOGLE_CLIENT_ID') || '',
+      clientSecret: configService.get<string>('GOOGLE_CLIENT_SECRET') || '',
+      callbackURL: configService.get<string>('GOOGLE_CALLBACK_URL') || '',
       scope: ['email', 'profile'],
+      passReqToCallback: false,
     });
   }
 
-  async validate() {
-    return this.authService.validateGoogleUser('test@gmail.com');
+  authorizationParams() {
+    return {
+      prompt: 'select_account',
+    };
+  }
+
+  async validate(accessToken: string, refreshToken: string, profile: Profile) {
+    const email = profile.emails?.[0]?.value;
+
+    if (!email) {
+      throw new Error('No email from Google');
+    }
+
+    const user = await this.authService.validateGoogleUser(email);
+
+    return user;
   }
 }

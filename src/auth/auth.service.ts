@@ -9,6 +9,7 @@ import * as bcrypt from 'bcrypt';
 import { UsersService } from '../users/users.service';
 import { LoginDto } from './dto/login.dto';
 import { CreateUserDto } from '../users/dto/create-user.dto';
+import { User } from '../users/user.entity';
 
 @Injectable()
 export class AuthService {
@@ -37,6 +38,31 @@ export class AuthService {
     return {
       access_token: this.jwtService.sign(payload),
     };
+  }
+
+  loginWithGoogle(user: User) {
+    if (!user || !user.id) {
+      throw new UnauthorizedException('Google authentication failed');
+    }
+
+    const payload = { sub: user.id, role: user.role };
+
+    return {
+      access_token: this.jwtService.sign(payload),
+    };
+  }
+
+  async validateGoogleUser(email: string): Promise<User> {
+    let user = await this.usersService.findByEmail(email);
+
+    if (!user) {
+      user = await this.usersService.create({
+        email,
+        password: Math.random().toString(36).slice(-8),
+      });
+    }
+
+    return user;
   }
 
   async register(createUserDto: CreateUserDto) {

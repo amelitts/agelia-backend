@@ -1,13 +1,18 @@
-import { Controller, Post, Body, Get, Req, UseGuards } from '@nestjs/common';
-import { ApiTags, ApiOperation } from '@nestjs/swagger';
+import {
+  Controller,
+  Post,
+  Body,
+  Get,
+  Req,
+  UseGuards,
+  UnauthorizedException,
+} from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { AuthGuard } from '@nestjs/passport';
 
 import { AuthService } from './auth.service';
 import { LoginDto } from './dto/login.dto';
-import { ResetPasswordDto } from './dto/reset-password.dto';
-import { ForgotPasswordDto } from './dto/forgot-password.dto';
-import { CreateUserDto } from '../users/dto/create-user.dto';
 import { Public } from './decorators/public.decorator';
 
 @ApiTags('Auth')
@@ -18,8 +23,20 @@ export class AuthController {
   @Public()
   @Throttle({ default: { limit: 5, ttl: 60000 } })
   @Post('login')
-  @ApiOperation({ summary: 'Login con email y contraseña' })
-  async login(@Body() loginDto: LoginDto) {
+  @ApiOperation({
+    summary: 'Login with email and password',
+    description:
+      'Authenticates a user using email and password. Returns a JWT if credentials are valid.',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Login successful, returns access_token',
+  })
+  @ApiResponse({
+    status: 401,
+    description: 'Invalid credentials',
+  })
+  login(@Body() loginDto: LoginDto) {
     return this.authService.login(loginDto);
   }
 
@@ -27,9 +44,8 @@ export class AuthController {
   @Get('google')
   @UseGuards(AuthGuard('google'))
   @ApiOperation({
-    summary: 'Login con Google',
-    description:
-      'Redirige al usuario a Google para autenticarse. No devuelve respuesta directa.',
+    summary: 'Login with Google',
+    description: 'Redirects the user to Google OAuth2 authentication flow.',
   })
   googleAuth() {}
 
@@ -37,11 +53,23 @@ export class AuthController {
   @Get('google/callback')
   @UseGuards(AuthGuard('google'))
   @ApiOperation({
-    summary: 'Callback de Google',
+    summary: 'Google callback',
     description:
-      'Endpoint al que Google redirige tras autenticación. Genera el JWT del usuario.',
+      'Endpoint where Google redirects after authentication. Creates or logs in the user and returns a JWT.',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Google login successful, returns access_token',
+  })
+  @ApiResponse({
+    status: 401,
+    description: 'Google authentication failed',
   })
   googleAuthRedirect(@Req() req) {
-    return req.user;
+    if (!req.user) {
+      throw new UnauthorizedException('Google authentication failed');
+    }
+
+    return this.authService.loginWithGoogle(req.user);
   }
 }

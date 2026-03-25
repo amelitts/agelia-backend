@@ -12,6 +12,7 @@ import { Request, Response } from 'express';
 export class HttpExceptionFilter implements ExceptionFilter {
   catch(exception: unknown, host: ArgumentsHost) {
     const ctx = host.switchToHttp();
+    console.error('ERROR REAL:', exception);
 
     const response = ctx.getResponse<Response>();
     const request = ctx.getRequest<Request>();
