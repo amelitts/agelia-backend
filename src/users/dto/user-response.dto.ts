@@ -1,9 +1,10 @@
 import { User } from '../user.entity';
+import { UserRole } from '../enums/user-role.enum';
 
 export class UserResponseDto {
   id: number;
   email: string;
-  role: string;
+  role: UserRole;
   createdAt: Date;
   updatedAt: Date;
 
