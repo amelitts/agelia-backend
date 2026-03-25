@@ -39,7 +39,15 @@ export class UsersService {
     return this.usersRepository.save(user);
   }
 
-  async findAll(page = 1, pageSize = 10) {
+  async findAll(
+    page = 1,
+    pageSize = 10,
+  ): Promise<{
+    data: User[];
+    total: number;
+    page: number;
+    pageSize: number;
+  }> {
     if (page < 1 || pageSize < 1) {
       throw new BadRequestException('Invalid pagination values');
     }
@@ -86,8 +94,11 @@ export class UsersService {
   }
 
   async remove(id: number): Promise<void> {
-    const user = await this.findOne(id);
-    await this.usersRepository.remove(user);
+    const result = await this.usersRepository.delete(id);
+
+    if (result.affected === 0) {
+      throw new NotFoundException('User not found');
+    }
   }
 
   async findByEmail(email: string): Promise<User | null> {
