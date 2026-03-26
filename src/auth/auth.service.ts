@@ -9,7 +9,12 @@ import * as bcrypt from 'bcrypt';
 import { UsersService } from '../users/users.service';
 import { LoginDto } from './dto/login.dto';
 import { CreateUserDto } from '../users/dto/create-user.dto';
-import { User } from '../users/user.entity';
+
+interface JwtPayload {
+  sub: number;
+  role: string;
+  email?: string;
+}
 
 @Injectable()
 export class AuthService {
@@ -18,90 +23,68 @@ export class AuthService {
     private readonly jwtService: JwtService,
   ) {}
 
+  private generateToken(user: { id: number; role: string }) {
+    const payload: JwtPayload = {
+      sub: user.id,
+      role: user.role,
+    };
+
+    return {
+      access_token: this.jwtService.sign(payload),
+    };
+  }
+
   async login(loginDto: LoginDto) {
     const { email, password } = loginDto;
 
     const user = await this.usersService.findByEmail(email);
 
-    if (!user) {
+    if (!user || !(await bcrypt.compare(password, user.password))) {
       throw new UnauthorizedException('Invalid credentials');
     }
 
-    const validPassword = await bcrypt.compare(password, user.password);
-
-    if (!validPassword) {
-      throw new UnauthorizedException('Invalid credentials');
-    }
-
-    const payload = { sub: user.id, role: user.role };
-
-    return {
-      access_token: this.jwtService.sign(payload),
-    };
+    return this.generateToken(user);
   }
 
-  loginWithGoogle(user: User) {
-    if (!user || !user.id) {
-      throw new UnauthorizedException('Google authentication failed');
-    }
+  async loginWithGoogle(googleUser: { email: string }) {
+    const { email } = googleUser;
 
-    const payload = { sub: user.id, role: user.role };
-
-    return {
-      access_token: this.jwtService.sign(payload),
-    };
-  }
-
-  async validateGoogleUser(email: string): Promise<User> {
     let user = await this.usersService.findByEmail(email);
 
     if (!user) {
       user = await this.usersService.create({
         email,
-        password: Math.random().toString(36).slice(-8),
+        password: Math.random().toString(36),
       });
     }
 
-    return user;
+    return this.generateToken(user);
   }
 
   async register(createUserDto: CreateUserDto) {
-    const existingUser = await this.usersService.findByEmail(
-      createUserDto.email,
-    );
-
-    if (existingUser) {
-      throw new BadRequestException('Email already exists');
-    }
-
-    await this.usersService.create(createUserDto);
-
-    return {
-      message: 'User created successfully',
-    };
+    const user = await this.usersService.create(createUserDto);
+    return this.generateToken(user);
   }
 
   async forgotPassword(email: string) {
     const user = await this.usersService.findByEmail(email);
 
-    if (!user) {
-      throw new BadRequestException('User not found');
+    if (user) {
+      const token = this.jwtService.sign(
+        {
+          sub: user.id,
+          email: user.email,
+        },
+        {
+          expiresIn: '15m',
+        },
+      );
+
+      console.info(`Reset password token for ${email}: ${token}`);
     }
 
-    const token = this.jwtService.sign(
-      {
-        sub: user.id,
-        email: user.email,
-      },
-      {
-        expiresIn: '15m',
-      },
-    );
-
-    console.info(`Reset password token for ${email}: ${token}`);
-
     return {
-      message: 'Password reset email sent',
+      message: 'If the email exists, a reset link has been sent',
     };
   }
 
@@ -110,7 +93,7 @@ export class AuthService {
     newPassword: string,
     confirmPassword: string,
   ) {
-    let payload: any;
+    let payload: JwtPayload;
 
     try {
       payload = this.jwtService.verify(token);
@@ -120,22 +103,16 @@ export class AuthService {
 
     const user = await this.usersService.findOne(payload.sub);
 
-    if (!user) {
-      throw new UnauthorizedException('User not found');
-    }
-
-    if (user.email !== payload.email) {
-      throw new UnauthorizedException('Invalid email');
+    if (!user || user.email !== payload.email) {
+      throw new UnauthorizedException('Invalid token');
     }
 
     if (newPassword !== confirmPassword) {
       throw new BadRequestException('Passwords do not match');
     }
 
-    const hashedPassword = await bcrypt.hash(newPassword, 10);
-
     await this.usersService.update(user.id, {
-      password: hashedPassword,
+      password: newPassword,
     });
 
     return {

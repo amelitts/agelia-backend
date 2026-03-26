@@ -6,14 +6,23 @@ import {
   Req,
   UseGuards,
   UnauthorizedException,
+  Res,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { AuthGuard } from '@nestjs/passport';
+import { Response, Request } from 'express';
 
 import { AuthService } from './auth.service';
 import { LoginDto } from './dto/login.dto';
+import { CreateUserDto } from '../users/dto/create-user.dto';
+import { ForgotPasswordDto } from './dto/forgot-password.dto';
+import { ResetPasswordDto } from './dto/reset-password.dto';
 import { Public } from './decorators/public.decorator';
+
+interface GoogleUser {
+  email: string;
+}
 
 @ApiTags('Auth')
 @Controller('auth')
@@ -23,21 +32,42 @@ export class AuthController {
   @Public()
   @Throttle({ default: { limit: 5, ttl: 60000 } })
   @Post('login')
-  @ApiOperation({
-    summary: 'Login with email and password',
-    description:
-      'Authenticates a user using email and password. Returns a JWT if credentials are valid.',
-  })
+  @ApiOperation({ summary: 'Login with email and password' })
   @ApiResponse({
     status: 200,
     description: 'Login successful, returns access_token',
   })
-  @ApiResponse({
-    status: 401,
-    description: 'Invalid credentials',
-  })
+  @ApiResponse({ status: 401, description: 'Invalid credentials' })
   login(@Body() loginDto: LoginDto) {
     return this.authService.login(loginDto);
+  }
+
+  @Public()
+  @Throttle({ default: { limit: 5, ttl: 60000 } })
+  @Post('register')
+  @ApiOperation({ summary: 'Register new user' })
+  register(@Body() createUserDto: CreateUserDto) {
+    return this.authService.register(createUserDto);
+  }
+
+  @Public()
+  @Throttle({ default: { limit: 5, ttl: 60000 } })
+  @Post('forgot-password')
+  @ApiOperation({ summary: 'Request password reset' })
+  forgotPassword(@Body() dto: ForgotPasswordDto) {
+    return this.authService.forgotPassword(dto.email);
+  }
+
+  @Public()
+  @Throttle({ default: { limit: 5, ttl: 60000 } })
+  @Post('reset-password')
+  @ApiOperation({ summary: 'Reset password using token' })
+  resetPassword(@Body() dto: ResetPasswordDto) {
+    return this.authService.resetPassword(
+      dto.token,
+      dto.newPassword,
+      dto.confirmPassword,
+    );
   }
 
   @Public()
@@ -45,31 +75,48 @@ export class AuthController {
   @UseGuards(AuthGuard('google'))
   @ApiOperation({
     summary: 'Login with Google',
-    description: 'Redirects the user to Google OAuth2 authentication flow.',
+    description: 'Redirect handled by Passport Google strategy',
   })
-  googleAuth() {}
+  googleAuth() {
+    // Passport maneja la redirección a Google
+  }
 
   @Public()
   @Get('google/callback')
   @UseGuards(AuthGuard('google'))
   @ApiOperation({
-    summary: 'Google callback',
+    summary: 'Google OAuth callback',
     description:
-      'Endpoint where Google redirects after authentication. Creates or logs in the user and returns a JWT.',
+      'Handles Google authentication and redirects to frontend with JWT token',
   })
   @ApiResponse({
-    status: 200,
-    description: 'Google login successful, returns access_token',
+    status: 302,
+    description: 'Redirects to frontend with JWT token',
   })
   @ApiResponse({
     status: 401,
     description: 'Google authentication failed',
   })
-  googleAuthRedirect(@Req() req) {
-    if (!req.user) {
+  async googleAuthRedirect(
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const user = req.user as GoogleUser;
+
+    if (!user || !user.email) {
       throw new UnauthorizedException('Google authentication failed');
     }
 
-    return this.authService.loginWithGoogle(req.user);
+    const result = await this.authService.loginWithGoogle({
+      email: user.email,
+    });
+
+    const frontendUrl = process.env.FRONT_URL;
+
+    if (!frontendUrl) {
+      throw new Error('FRONT_URL is not defined');
+    }
+
+    return res.redirect(`${frontendUrl}?token=${result.access_token}`);
   }
 }
