@@ -52,10 +52,18 @@ export class AuthService {
     let user = await this.usersService.findByEmail(email);
 
     if (!user) {
-      user = await this.usersService.create({
-        email,
-        password: Math.random().toString(36),
-      });
+      try {
+        user = await this.usersService.create({
+          email,
+          password: Math.random().toString(36),
+        });
+      } catch {
+        user = await this.usersService.findByEmail(email);
+      }
+    }
+
+    if (!user) {
+      throw new UnauthorizedException('Google login failed');
     }
 
     return this.generateToken(user);
@@ -63,7 +71,12 @@ export class AuthService {
 
   async register(createUserDto: CreateUserDto) {
     const user = await this.usersService.create(createUserDto);
-    return this.generateToken(user);
+
+    return {
+      id: user.id,
+      email: user.email,
+      role: user.role,
+    };
   }
 
   async forgotPassword(email: string) {

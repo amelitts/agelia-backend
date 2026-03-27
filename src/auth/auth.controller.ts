@@ -6,12 +6,11 @@ import {
   Req,
   UseGuards,
   UnauthorizedException,
-  Res,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { AuthGuard } from '@nestjs/passport';
-import { Response, Request } from 'express';
+import { Request } from 'express';
 
 import { AuthService } from './auth.service';
 import { LoginDto } from './dto/login.dto';
@@ -77,30 +76,24 @@ export class AuthController {
     summary: 'Login with Google',
     description: 'Redirect handled by Passport Google strategy',
   })
-  googleAuth() {
-    // Passport maneja la redirección a Google
-  }
+  googleAuth() {}
 
   @Public()
   @Get('google/callback')
   @UseGuards(AuthGuard('google'))
   @ApiOperation({
     summary: 'Google OAuth callback',
-    description:
-      'Handles Google authentication and redirects to frontend with JWT token',
+    description: 'Handles Google authentication and returns JWT token',
   })
   @ApiResponse({
-    status: 302,
-    description: 'Redirects to frontend with JWT token',
+    status: 200,
+    description: 'Returns JWT token after Google authentication',
   })
   @ApiResponse({
     status: 401,
     description: 'Google authentication failed',
   })
-  async googleAuthRedirect(
-    @Req() req: Request,
-    @Res({ passthrough: true }) res: Response,
-  ) {
+  async googleAuthRedirect(@Req() req: Request) {
     const user = req.user as GoogleUser;
 
     if (!user || !user.email) {
@@ -111,12 +104,13 @@ export class AuthController {
       email: user.email,
     });
 
-    const frontendUrl = process.env.FRONT_URL;
-
-    if (!frontendUrl) {
-      throw new Error('FRONT_URL is not defined');
-    }
-
-    return res.redirect(`${frontendUrl}?token=${result.access_token}`);
+    return `
+    <html>
+      <body>
+        <h2>Google login successful</h2>
+        <pre>${result.access_token}</pre>
+      </body>
+    </html>
+  `;
   }
 }

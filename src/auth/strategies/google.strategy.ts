@@ -5,11 +5,19 @@ import { ConfigService } from '@nestjs/config';
 
 @Injectable()
 export class GoogleStrategy extends PassportStrategy(Strategy, 'google') {
-  constructor(private configService: ConfigService) {
+  constructor(private readonly configService: ConfigService) {
+    const clientID = configService.get<string>('auth.google.clientId');
+    const clientSecret = configService.get<string>('auth.google.clientSecret');
+    const callbackURL = configService.get<string>('auth.google.callbackUrl');
+
+    if (!clientID || !clientSecret || !callbackURL) {
+      throw new Error('Google OAuth config is not properly defined');
+    }
+
     super({
-      clientID: configService.get<string>('GOOGLE_CLIENT_ID')!,
-      clientSecret: configService.get<string>('GOOGLE_CLIENT_SECRET')!,
-      callbackURL: configService.get<string>('GOOGLE_CALLBACK_URL')!,
+      clientID,
+      clientSecret,
+      callbackURL,
       scope: ['email', 'profile'],
     });
   }
