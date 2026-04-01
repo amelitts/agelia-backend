@@ -104,13 +104,6 @@ export class AuthController {
       email: user.email,
     });
 
-    return `
-    <html>
-      <body>
-        <h2>Google login successful</h2>
-        <pre>${result.access_token}</pre>
-      </body>
-    </html>
-  `;
+    return result;
   }
 }
