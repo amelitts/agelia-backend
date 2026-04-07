@@ -9,6 +9,7 @@ import * as bcrypt from 'bcrypt';
 import { UsersService } from '../users/users.service';
 import { LoginDto } from './dto/login.dto';
 import { CreateUserDto } from '../users/dto/create-user.dto';
+import { MailService } from '../mail/mail.service';
 
 interface JwtPayload {
   sub: number;
@@ -21,6 +22,7 @@ export class AuthService {
   constructor(
     private readonly usersService: UsersService,
     private readonly jwtService: JwtService,
+    private readonly mailService: MailService,
   ) {}
 
   private generateToken(user: { id: number; role: string }) {
@@ -94,6 +96,12 @@ export class AuthService {
       );
 
       console.info(`Reset password token for ${email}: ${token}`);
+
+      await this.mailService.sendMail(
+        user.email,
+        'Recuperar contraseña',
+        `<a href="http://localhost:3000/reset-password?token=${token}">Reset password</a>`,
+      );
     }
 
     return {
