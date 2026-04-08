@@ -97,10 +97,18 @@ export class AuthService {
 
       console.info(`Reset password token for ${email}: ${token}`);
 
+      const resetUrl = `${process.env.FRONT_URL}/reset-password?token=${token}`;
+
       await this.mailService.sendMail(
         user.email,
         'Recuperar contraseña',
-        `<a href="http://localhost:3000/reset-password?token=${token}">Reset password</a>`,
+        `
+          <p>Hola,</p>
+          <p>Hemos recibido una solicitud para restablecer tu contraseña.</p>
+          <p>Puedes hacerlo en el siguiente enlace:</p>
+          <p><a href="${resetUrl}">Restablecer contraseña</a></p>
+          <p>Si no has sido tú, puedes ignorar este mensaje.</p>
+        `,
       );
     }
 
