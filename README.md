@@ -1,26 +1,47 @@
-## AGELIA Backend
+# 🚀 AGELIA Backend
 
-Backend desarrollado con NestJS para gestionar usuarios y eventos.
+Backend de una aplicación full stack para la gestión de eventos e interacción entre usuarios.
 
-Permite:
+Desarrollado con **NestJS**, **TypeORM** y **MySQL**, implementa autenticación con JWT, control de roles y lógica de negocio para eventos y participantes.
 
-registrar usuarios
-autenticarse con JWT
-crear y gestionar eventos
-unirse a eventos como participante
-Requisitos
-Node.js >= 18
-MySQL
-Instalación
-Instalar dependencias:
+---
 
+## ✨ Funcionalidades
+
+- Registro y autenticación de usuarios (JWT)
+- Gestión completa de eventos (CRUD)
+- Participación en eventos
+- Control de acceso por roles (USER / ADMIN)
+- Paginación en endpoints
+- Recuperación de contraseña (flujo completo)
+- Documentación con Swagger
+
+---
+
+## 🛠️ Tecnologías
+
+- Node.js
+- NestJS
+- TypeORM
+- MySQL
+- JWT (JSON Web Tokens)
+- Swagger (OpenAPI)
+
+---
+
+## ⚙️ Instalación
+
+```bash
 npm install
+```
 
-Configurar variables de entorno (ver sección siguiente)
-Variables de entorno
+---
 
-Crear un archivo .env en la raíz del proyecto con:
+## 🔐 Variables de entorno
 
+Crear un archivo `.env` en la raíz del proyecto:
+
+```env
 DB_HOST=localhost
 DB_PORT=3306
 DB_USER=root
@@ -30,124 +51,128 @@ DB_NAME=agelia
 JWT_SECRET=secret
 JWT_EXPIRES_IN=1h
 
-Base de datos
+MAIL_HOST=localhost
+MAIL_PORT=1025
+MAIL_SECURE=false
+MAIL_USER=
+MAIL_PASS=
+```
 
-El proyecto utiliza MySQL con TypeORM.
+---
 
-Las tablas se gestionan mediante migraciones.
+## 🗄️ Base de datos
 
-Ejecutar migraciones:
+Este proyecto utiliza **MySQL** con **TypeORM** y migraciones.
 
+```bash
 npm run migration:run
+```
 
-Ejecutar el proyecto
+---
 
-Iniciar servidor en desarrollo:
+## ▶️ Ejecución del proyecto
 
+```bash
 npm run start:dev
+```
 
-Una vez iniciado, la API estará disponible en:
-http://localhost:3000
+API disponible en:
 
-Cómo probar la API
-Acceder a Swagger:
-http://localhost:3000/api
-Crear un usuario en /users
-Hacer login en /auth/login
-Copiar el access_token
-Pulsar Authorize e introducir:
+👉 http://localhost:3000
 
-Bearer TOKEN
+---
 
-Probar el resto de endpoints
-Autenticación
+## 🧪 Swagger
 
-La autenticación se gestiona mediante JWT.
+👉 http://localhost:3000/api
 
-El token se utiliza para proteger endpoints mediante guards y control de roles.
+### Flujo:
 
-Recuperación de contraseña
+1. Crear usuario → `/users`
+2. Login → `/auth/login`
+3. Copiar `access_token`
+4. Authorize:
+```
+Bearer TU_TOKEN
+```
 
-Endpoints disponibles:
+---
 
-POST /auth/forgot-password
-POST /auth/reset-password
+## 🔐 Autenticación
 
-En entorno de desarrollo no se envía email.
+- JWT
+- Guards
+- Roles
 
-El token de reset se muestra en consola (console.info), lo que permite probar el flujo sin integrar un servicio de correo.
+---
 
-Módulos
-Users
-
-Gestión de usuarios.
-
-Incluye:
-
-creación de usuario
-listado con paginación
-actualización
-eliminación
-
-Roles disponibles:
-
-User
-Admin
-Events
-
-Gestión de eventos creados por usuarios.
-
-Incluye:
-
-crear evento
-listar eventos
-obtener evento por id
-actualizar evento
-eliminar evento
-
-Un evento solo puede eliminarse por:
-
-su creador
-un usuario con rol ADMIN
-Participants
-
-Permite que los usuarios se unan a eventos.
-
-Reglas:
-
-no puedes unirte a tu propio evento
-no puedes unirte dos veces al mismo evento
+## 🔁 Recuperación de contraseña
 
 Endpoints:
 
-POST /events/:id/participants
-GET /events/:id/participants
+- POST `/auth/forgot-password`
+- POST `/auth/reset-password`
 
-Paginación
+📌 En desarrollo:
+- El token se muestra en consola
 
-Los endpoints que devuelven listas utilizan:
+---
 
+## 📦 Módulos
+
+### Users
+- CRUD
+- Paginación
+- Roles: USER / ADMIN
+
+### Events
+- CRUD de eventos
+- Relación con creador
+- Restricciones por rol
+
+### Participants
+- Unirse a eventos
+
+Reglas:
+- No puedes unirte a tu propio evento
+- No puedes unirte dos veces
+
+Endpoints:
+- POST `/events/:id/participants`
+- GET `/events/:id/participants`
+
+---
+
+## 📄 Paginación
+
+Parámetros:
+
+```
 page
 pageSize
+```
 
 Ejemplo:
 
+```
 GET /events?page=1&pageSize=10
+```
 
-Respuesta:
+---
 
-{
-"total": 20,
-"page": 1,
-"pageSize": 10,
-"data": []
-}
+## 🧱 Estructura
 
-Estructura del proyecto
-
+```
 src/
-├── auth/ → Autenticación y JWT
-├── users/ → CRUD de usuarios y roles
-├── events/ → Gestión de eventos
-├── common/ → Filtros y utilidades compartidas
-├── migrations/ → Migraciones de base de datos
+├── auth/
+├── users/
+├── events/
+├── common/
+├── migrations/
+```
+
+---
+
+## 📌 Nota
+
+Este backend forma parte del TFG, donde se desarrollará un frontend en React.
